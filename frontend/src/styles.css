@@ -290,7 +290,7 @@ table.data td { padding: 12px 10px; border-top: 1px solid var(--border); vertica
 @media (min-width: 1024px) {
   .app { max-width: none; margin: 0; }
   .app:has(.tabbar) { padding-inline-start: 232px; }
-  .app > .page { width: 100%; max-width: 1000px; margin-inline: auto; padding: 32px 32px 48px; }
+  .app > .page { width: 100%; max-width: 1480px; margin-inline: auto; padding: 32px 32px 48px; }
   .app:not(:has(.tabbar)) { max-width: 720px; margin: 0 auto; }
   .tabbar {
     inset-inline-start: 0; left: auto; top: 0; bottom: 0; transform: none; width: 232px; max-width: none;
@@ -473,3 +473,20 @@ table.data td { padding: 12px 10px; border-top: 1px solid var(--border); vertica
 .buy-item .tick.done { background: var(--ok); border-color: var(--ok); }
 .buy-item.done .tx-title { text-decoration: line-through; color: var(--muted); }
 .setup .bill-row { gap: 10px; }
+
+/* ---------- login and sign-up: on a laptop the brand takes the other half of the screen */
+.auth-frame { min-height: 100%; }
+.auth-brand { display: none; }
+.auth-frame .auth { min-height: 100vh; min-height: 100dvh; }
+@media (min-width: 900px) {
+  .auth-frame { display: grid; grid-template-columns: 1fr 1fr; min-height: 100vh; }
+  .auth-side { display: grid; align-items: center; overflow-y: auto; max-height: 100vh; }
+  .auth-frame .auth { width: 100%; max-width: 480px; min-height: min(100vh, 760px); }
+  .auth-brand { position: sticky; top: 0; height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5vh; background: var(--hero); color: var(--hero-text); }
+  .auth-brand svg { width: min(30vw, 52vh); height: auto; }
+  .auth-brand p { font: 800 clamp(24px, 2.5vw, 46px)/1.5 var(--font-display); text-align: center; padding: 0 2vw; }
+}
+
+/* ---------- pages behind the tabs: no tab bar on a phone, the side menu on a laptop */
+@media (max-width: 1023px) { .app.sub .tabbar { display: none; } .app.sub .page { padding-bottom: 32px; } }
+@media (min-width: 1024px) { .app.sub > .page { max-width: 1040px; } }

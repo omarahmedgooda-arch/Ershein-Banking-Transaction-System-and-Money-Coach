@@ -1,6 +1,7 @@
 import { Navigate, NavLink, Outlet, Route, Routes } from 'react-router-dom';
 import { useAuth } from './auth';
 import Icon from './components/Icon';
+import AuthFrame from './components/AuthFrame';
 import Login from './pages/Login';
 import Register from './pages/Register';
 import ChangePassword from './pages/ChangePassword';
@@ -11,13 +12,12 @@ import Chat from './pages/coach/Chat';
 import Settings from './pages/coach/Settings';
 import Setup from './pages/coach/Setup';
 import House from './pages/House';
-import Onboarding from './pages/coach/Onboarding';
 import { Budget, Zakat } from './pages/coach/Tools';
 import QuickAdd from './components/QuickAdd';
 import { useQuickAdd } from './coach';
 import { usePrefs } from './prefs';
 import { Home as HomeI, MessageCircle, Plus, ReceiptText, Target } from 'lucide-react';
-import { useEffect } from 'react';
+import { lazy, Suspense, useEffect } from 'react';
 import { useLocation, useSearchParams } from 'react-router-dom';
 import { enablePush, permission, savePushPrefs } from './push';
 import { isNative, onReminderTap } from './native';
@@ -57,6 +57,9 @@ function Splash() {
   );
 }
 
+// The landing page loads only for visitors who see it.
+const Landing = lazy(() => import('./pages/Landing'));
+
 /** Guards a group of routes: must be logged in, must have changed a forced password, right role. */
 function Guard({ role }) {
   const { user, ready } = useAuth();
@@ -73,7 +76,8 @@ function Guard({ role }) {
   return <Outlet />;
 }
 
-function CustomerLayout() {
+/** sub: a page behind the tabs. On a phone it has no tab bar; on a laptop the side menu stays. */
+function CustomerLayout({ sub = false }) {
   const { t, dark, prefs } = usePrefs();
   const { show } = useQuickAdd();
   const [params, setParams] = useSearchParams();
@@ -104,7 +108,7 @@ function CustomerLayout() {
     { to: '/chat', icon: MessageCircle, label: t('ershein') },
   ];
   return (
-    <div className="app">
+    <div className={`app${sub ? ' sub' : ''}`}>
       <Outlet />
       <nav className="tabbar" aria-label="Main">
         <img src={dark ? '/ershein-logo-dark.png' : '/ershein-logo.png'} alt="قرشين" className="brand-side" style={{ width: 150 }} />
@@ -134,13 +138,15 @@ export default function App() {
     <>
     <BioPrompt />
     <Routes>
-      <Route path="/welcome" element={<Onboarding />} />
-      <Route path="/login" element={<Login />} />
-      <Route path="/register" element={<Register />} />
-      <Route path="/change-password" element={<ChangePassword />} />
-      <Route path="/complete-profile" element={<CompleteProfile />} />
-      <Route path="/confirm-phone" element={<ConfirmPhone />} />
-      <Route path="/create-pin" element={<CreatePin />} />
+      <Route path="/welcome" element={<Suspense fallback={<Splash />}><Landing /></Suspense>} />
+      <Route element={<AuthFrame />}>
+        <Route path="/login" element={<Login />} />
+        <Route path="/register" element={<Register />} />
+        <Route path="/change-password" element={<ChangePassword />} />
+        <Route path="/complete-profile" element={<CompleteProfile />} />
+        <Route path="/confirm-phone" element={<ConfirmPhone />} />
+        <Route path="/create-pin" element={<CreatePin />} />
+      </Route>
       <Route path="/atm" element={<Atm />} />
 
       <Route element={<Guard role="CUSTOMER" />}>
@@ -153,7 +159,7 @@ export default function App() {
             <Route path="chat" element={<Chat />} />
           </Route>
         </Route>
-        <Route element={<div className="app"><Outlet /><QuickAdd /></div>}>
+        <Route element={<CustomerLayout sub />}>
           <Route path="accounts" element={<Accounts />} />
           <Route path="activity" element={<Activity />} />
           <Route path="profile" element={<Profile />} />

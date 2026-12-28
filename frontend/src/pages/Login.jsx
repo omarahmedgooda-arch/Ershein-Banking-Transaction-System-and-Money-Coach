@@ -3,7 +3,7 @@ import { get, post } from '../api';
 import { Fingerprint } from 'lucide-react';
 import { bioUser, forgetBio, platformAvailable, rememberBio, usePasskey } from '../passkey';
 import { isNative } from '../native';
-import { Link, Navigate, useNavigate } from 'react-router-dom';
+import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../auth';
 import Icon from '../components/Icon';
 import { Proverb } from '../components/ui';
@@ -21,7 +21,7 @@ export default function Login() {
   const [busy, setBusy] = useState(false);
   const [showDemo, setShowDemo] = useState(false);
   const [demoLogin, setDemoLogin] = useState(false);
-  const [step, setStep] = useState(null);
+  const [step, setStep] = useState(useLocation().state?.step || null);
   const googleId = useGoogleId();
   useEffect(() => { get('/api/config').then((c) => setDemoLogin(!!c.demoLogin)).catch(() => {}); }, []);
   // This device logs in with Face ID / fingerprint: offer it first, and open it at once unless the person just logged out.
@@ -160,6 +160,7 @@ export default function Login() {
 
       <div className="stack" style={{ alignItems: 'center', gap: 14 }}>
         <p className="small muted">{L('New here?', 'أول مرة؟')} <Link to="/register" style={{ fontWeight: 600 }}>{L('Open an account', 'اعمل حساب')}</Link></p>
+        <Link to="/welcome" className="small" style={{ fontWeight: 600 }}>{L('What is Ershein?', 'يعني إيه قرشين؟')}</Link>
         <p className="row tiny muted" style={{ gap: 6 }}>
           <Icon name="shield" size={14} /> {L('Secure connection · Your data is protected', 'اتصال آمن · بياناتك محمية')}
         </p>
