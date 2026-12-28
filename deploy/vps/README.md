@@ -22,6 +22,23 @@ file for the Railway values, starts the app with HTTPS, and sets up:
 | Refresh the DuckDNS address | every 10 minutes | `/opt/ershein/duckdns.sh` |
 | Copy the database to `/opt/ershein/backups` (14 days kept) | daily 03:30 | `/opt/ershein/backup.sh` |
 
+## Security set up by the script
+- Firewall (ufw): only ports 22, 80 and 443 are open; the app port is never published.
+- fail2ban: an IP that fails SSH login 5 times in 10 minutes is banned for an hour.
+- Security updates install automatically.
+- SSH password login is switched off **only if an SSH key is already on the server** (so nobody is locked out).
+- Secrets files are readable by root only.
+
+## Move the data from Railway
+After the install, on the server:
+
+```bash
+sudo bash /opt/ershein/app/deploy/vps/migrate-from-railway.sh
+```
+
+It installs the Railway CLI, you approve the sign-in code in your browser and pick the project, then it copies all of
+`/data` (database and its journals) to this server and restarts the app. Any local data is backed up first.
+
 ## After the install
 - **Telegram:** a bot answers on one server only. Remove `TELEGRAM_BOT_TOKEN` on Railway (or stop the Railway service) once the new site works.
 - **Turnstile:** add the new domain to the widget's hostnames in Cloudflare, or the robot check will fail.

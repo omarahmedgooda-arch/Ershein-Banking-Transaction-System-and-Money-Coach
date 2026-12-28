@@ -62,10 +62,39 @@ if [ ! -s "$BASE/.env" ]; then
   nano "$BASE/.env" < $TTY > $TTY
 fi
 
-say "5/8 Firewall"
-if command -v ufw >/dev/null && ufw status | grep -q "Status: active"; then
-  ufw allow 22/tcp >/dev/null; ufw allow 80/tcp >/dev/null; ufw allow 443/tcp >/dev/null
+say "5/8 Locking the server down"
+apt-get install -y -qq ufw fail2ban unattended-upgrades >/dev/null
+# Firewall: only SSH, HTTP and HTTPS reach the server. The app port is never published.
+ufw default deny incoming >/dev/null
+ufw default allow outgoing >/dev/null
+ufw allow 22/tcp >/dev/null; ufw allow 80/tcp >/dev/null; ufw allow 443/tcp >/dev/null
+ufw --force enable >/dev/null
+# Ban IPs that keep guessing SSH passwords.
+cat > /etc/fail2ban/jail.d/ershein.local <<'EOS'
+[sshd]
+enabled = true
+maxretry = 5
+findtime = 10m
+bantime = 1h
+EOS
+systemctl enable --now fail2ban >/dev/null 2>&1; systemctl restart fail2ban
+# Security updates install themselves.
+echo 'APT::Periodic::Update-Package-Lists "1";
+APT::Periodic::Unattended-Upgrade "1";' > /etc/apt/apt.conf.d/20auto-upgrades
+# SSH: passwords off only when a key is already set up, so nobody gets locked out.
+if [ -s /root/.ssh/authorized_keys ] || ls /home/*/.ssh/authorized_keys >/dev/null 2>&1; then
+  cat > /etc/ssh/sshd_config.d/10-ershein.conf <<'EOS'
+PasswordAuthentication no
+KbdInteractiveAuthentication no
+PermitRootLogin prohibit-password
+MaxAuthTries 4
+EOS
+  systemctl reload ssh 2>/dev/null || systemctl reload sshd 2>/dev/null || true
+  echo "SSH: key login only."
+else
+  echo "SSH: still allows passwords (no SSH key found). Add a key, then run this script again to switch passwords off."
 fi
+chmod 700 "$BASE"
 
 say "6/8 Waiting for $DOMAIN to point to this server"
 MYIP=$(curl -fsS -4 https://api.ipify.org || true)
