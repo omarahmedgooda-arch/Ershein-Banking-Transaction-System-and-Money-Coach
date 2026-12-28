@@ -108,6 +108,11 @@ public class LoginGuard {
         return active() || telegramLinked.test(u.getId()) || totpEnabled(u.getId()) || !passkeyIds(u.getId()).isEmpty();
     }
 
+    /** Google already proved who this is; an authenticator app the customer turned on is still asked on a new device. */
+    public boolean needsAuthenticator(User u) {
+        return totpEnabled(u.getId());
+    }
+
     public static boolean exempt(User u) {
         String e = u.getEmail() == null ? "" : u.getEmail();
         return u.isAdmin() || e.endsWith("@example.com") || e.endsWith("@ershein.bank");
@@ -506,6 +511,11 @@ public class LoginGuard {
 
     public void totpDisable(long userId, String password) {
         checkPassword(userId, password);
+        totpRemove(userId);
+    }
+
+    /** The caller has already made sure this is the account's person. */
+    public void totpRemove(long userId) {
         db.inTransaction(c -> {
             try (PreparedStatement ps = c.prepareStatement("DELETE FROM totp_secrets WHERE user_id = ?")) {
                 ps.setLong(1, userId);

@@ -5,6 +5,7 @@ import { post } from '../api';
 import { useAuth } from '../auth';
 import { onlyDigits } from '../format';
 import { useL } from '../prefs';
+import { GoogleButton, useGoogleId } from '../google';
 
 const DEVICE_KEY = 'ershein.device';
 
@@ -13,6 +14,7 @@ export default function CompleteProfile() {
   const L = useL();
   const { user, refresh, logout } = useAuth();
   const navigate = useNavigate();
+  const googleId = useGoogleId();
   const [f, setF] = useState({ email: '', phone: '' });
   const [step, setStep] = useState(null); // { emailHint, devCode? }
   const [code, setCode] = useState('');
@@ -35,6 +37,10 @@ export default function CompleteProfile() {
       } else setStep(r);
     } catch (err) { setError(err.message); } finally { setBusy(false); }
   };
+  const viaGoogle = async (credential) => {
+    setBusy(true); setError('');
+    try { await finish((await post('/api/me/claim/google', { credential })).deviceToken); } catch (err) { setError(err.message); } finally { setBusy(false); }
+  };
   const verify = async (e) => {
     e.preventDefault();
     setBusy(true); setError('');
@@ -50,9 +56,17 @@ export default function CompleteProfile() {
         <img src={document.documentElement.dataset.theme === 'dark' ? '/ershein-logo-dark.png' : '/ershein-logo.png'} alt="قِرشين Ershein" className="logo-img" style={{ alignSelf: 'center' }} />
         <section className="card stack" data-testid="complete-profile">
           <div className="row" style={{ gap: 8 }}><ShieldCheck size={22} color="var(--copper)" /><h1 style={{ margin: 0 }}>{L(`Welcome, ${user?.fullName || ''}`, `أهلًا ${user?.fullName || ''}`)}</h1></div>
-          <p className="small muted">{L('This account is ready with a few months of activity. Add your own e-mail and phone so codes and alerts reach you.',
-            'الحساب ده جاهز وفيه بيانات كام شهر. حط إيميلك ورقمك علشان الأكواد والتنبيهات توصلك إنت.')}</p>
-          {!step ? (
+          <p className="small muted">{googleId
+            ? L('This account is ready with a few months of activity. Continue with Google to make it yours; next time you can log in with Google or your password.',
+              'الحساب ده جاهز وفيه بيانات كام شهر. كمّل بجوجل علشان يبقى بتاعك، والمرة الجاية ادخل بجوجل أو بالباسورد.')
+            : L('This account is ready with a few months of activity. Add your own e-mail and phone so codes and alerts reach you.',
+              'الحساب ده جاهز وفيه بيانات كام شهر. حط إيميلك ورقمك علشان الأكواد والتنبيهات توصلك إنت.')}</p>
+          {googleId === undefined ? null : googleId ? (
+            <div className="stack">
+              {error && <p className="error-text" role="alert">{error}</p>}
+              <GoogleButton clientId={googleId} onCredential={viaGoogle} />
+            </div>
+          ) : !step ? (
             <form className="stack" onSubmit={send}>
               <div className="field"><label htmlFor="cp-email">{L('E-mail', 'الإيميل')}</label>
                 <div className="input-icon"><Mail size={18} /><input id="cp-email" className="input" type="email" dir="ltr" autoComplete="email" required value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} /></div></div>

@@ -227,11 +227,13 @@ public final class WebServer {
         var h = ex.getResponseHeaders();
         h.set("X-Content-Type-Options", "nosniff");
         h.set("X-Frame-Options", "DENY");
-        h.set("Referrer-Policy", "no-referrer");
+        // Google's button must see the site's address (only the address, never the page).
+        h.set("Referrer-Policy", "strict-origin-when-cross-origin");
         h.set("Content-Security-Policy", "default-src 'self'; img-src 'self' data:; "
-                + "script-src 'self' https://challenges.cloudflare.com; frame-src https://challenges.cloudflare.com; "
-                + "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; "
-                + "font-src 'self' https://fonts.gstatic.com; connect-src 'self' https://challenges.cloudflare.com; "
+                + "script-src 'self' https://challenges.cloudflare.com https://accounts.google.com/gsi/client; "
+                + "frame-src https://challenges.cloudflare.com https://accounts.google.com/gsi/; "
+                + "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com/gsi/style; "
+                + "font-src 'self' https://fonts.gstatic.com; connect-src 'self' https://challenges.cloudflare.com https://accounts.google.com/gsi/; "
                 + "frame-ancestors 'none'");
         // Browsers only take this from an HTTPS answer (the live site); on http://localhost they ignore it.
         h.set("Strict-Transport-Security", "max-age=31536000; includeSubDomains");

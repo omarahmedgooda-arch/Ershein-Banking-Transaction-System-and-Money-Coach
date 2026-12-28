@@ -29,6 +29,7 @@ public final class Bank {
     public final LoginGuard guard;
     public final CashService cash;
     public final TelegramService telegram;
+    public final GoogleService google;
     public final LifeService life;
     public final CardService cards;
     public final ProfileClaimService claims;
@@ -39,6 +40,11 @@ public final class Bank {
     public final HouseholdService households;
 
     public Bank(Database db) {
+        this(db, com.ershein.security.GoogleToken.fromEnv());
+    }
+
+    /** Tests pass their own Google keys here. */
+    public Bank(Database db, com.ershein.security.GoogleToken googleToken) {
         this.db = db;
         this.repos = Repositories.create();
         this.audit = new AuditService(db, repos);
@@ -61,6 +67,10 @@ public final class Bank {
         this.pins = new PinService(db, repos, audit, notifications);
         this.mail = new MailService();
         this.telegram = new TelegramService(db);
+        this.google = new GoogleService(db, repos, audit, notifications, sessions, googleToken);
+        if (google.enabled()) {
+            telegram.makeOptional();
+        }
         this.guard = new LoginGuard(db, repos, audit, mail, (uid, msg) -> {
             push.sendSoon(uid, "قرشين · Ershein", msg, "/", "login-code");
             telegram.send(uid, msg);
@@ -79,7 +89,9 @@ public final class Bank {
             }
         });
         this.cash = new CashService(db, repos, settings, audit, notifications, transactions);
-        this.cash.phoneUnverified = telegram::phoneUnverified;
+        // The ATM finds a customer by mobile number, so it needs one that is there and confirmed.
+        this.cash.phoneUnverified = uid -> telegram.phoneUnverified(uid)
+                || db.read(c -> repos.users().findById(c, uid)).map(u -> u.getPhone() == null).orElse(true);
         this.life = new LifeService(db, repos, notifications, goals);
         this.budgetTopUps = new BudgetTopUpService(db, repos, settings, coach, goals, transactions, notifications);
         ai.extraContext(uid -> aiContext(uid));
@@ -88,7 +100,9 @@ public final class Bank {
         // After the person claims a ready-made account: the phone is confirmed on Telegram, and the transfer PIN
         // is theirs to choose (any PIN the account was seeded with is removed).
         this.claims.afterClaim(id -> {
-            telegram.requirePhoneCheck(id);
+            if (auth.me(id).getPhone() != null) {
+                telegram.requirePhoneCheck(id);
+            }
             pins.clearForNewOwner(id);
         });
         push.alsoTelegram(telegram::send);

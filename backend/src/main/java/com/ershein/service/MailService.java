@@ -33,7 +33,13 @@ public class MailService {
         return t;
     });
 
+    /** With Google sign-in on, Google confirms the e-mail and nothing is sent by e-mail any more. */
+    private final boolean replacedByGoogle = env("GOOGLE_CLIENT_ID") != null;
+
     public boolean enabled() {
+        if (replacedByGoogle) {
+            return false;
+        }
         return (key != null && from != null) || (scriptUrl != null && scriptSecret != null);
     }
 

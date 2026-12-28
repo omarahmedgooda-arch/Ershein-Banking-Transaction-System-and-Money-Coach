@@ -173,7 +173,7 @@ export default function Settings() {
 
       <section className="card list">
         <Row icon={UserRound} label={t('account')} to="/profile" />
-        <Row icon={KeyRound} label={prefs.lang === 'ar' ? 'تغيير الباسورد' : 'Change password'} to="/change-password" />
+        {!user?.noPassword && <Row icon={KeyRound} label={prefs.lang === 'ar' ? 'تغيير الباسورد' : 'Change password'} to="/change-password" />}
         <button type="button" className="tx" onClick={logout}>
           <span className="tx-icon"><LogOut size={19} color="var(--danger)" /></span>
           <span className="tx-main small bad" style={{ fontWeight: 600 }}>{t('logout')}</span>

@@ -83,6 +83,15 @@ export function AuthProvider({ children }) {
     return complete(res);
   };
 
+  /** Continue with Google: logs in, and opens the account the first time. */
+  const google = async (credential) => {
+    let deviceToken = null;
+    try { deviceToken = localStorage.getItem(DEVICE_KEY); } catch { /* private mode */ }
+    const res = await post('/api/auth/google', { credential, deviceToken });
+    if (res.step) return { step: res.step };
+    return complete(res);
+  };
+
   /** Stores the session (and the remembered-device token) from a login or a passed second step. */
   const complete = (res) => {
     tokenStore.set(res.token);
@@ -106,7 +115,7 @@ export function AuthProvider({ children }) {
   };
 
   return (
-    <AuthContext.Provider value={{ user, ready, unread, setUnread, login, complete, logout, refresh }}>
+    <AuthContext.Provider value={{ user, ready, unread, setUnread, login, google, complete, logout, refresh }}>
       {children}
     </AuthContext.Provider>
   );

@@ -68,7 +68,8 @@ No loans, no interest-bearing accounts, no "buy now, pay later". When you want s
 - Receipts shared as images, statements as PDF or CSV.
 
 ### Security
-- E-mail verification at sign-up, a robot check (Cloudflare Turnstile) and no duplicate e-mail or phone.
+- **Continue with Google** (when `GOOGLE_CLIENT_ID` is set): new customers join with one tap, Google confirms the e-mail, and no codes are sent by e-mail. The mobile number and Telegram are optional and are added later from Login security.
+- Without it: e-mail verification at sign-up, a robot check (Cloudflare Turnstile) and no duplicate e-mail or phone.
 - Remembered devices; a new device needs a second step: e-mail code, Telegram code, an authenticator app (TOTP) or a passkey (Face ID, fingerprint, Windows Hello).
 - Codes always go **outside the app** (e-mail, Telegram, SMS inbox). Telegram also verifies the phone number with its *Share my number* button.
   A customer without Telegram can skip it and use the app: the number stays **unconfirmed** (a reminder shows on Home and in Security) and can't be used for the cardless ATM until it is confirmed.
@@ -120,6 +121,7 @@ to `ershein-local.properties` next to the database (ignored by git). Seeded user
 | `ERSHEIN_ADMIN_PASSWORD` · `ERSHEIN_TEAM_PASSWORD` · `ERSHEIN_DEMO_PIN` | Starting password for officers, for seeded customers, and their PIN |
 | `MAIL_SCRIPT_URL` · `MAIL_SCRIPT_SECRET` | E-mail through a Google Apps Script web app (`docs/ershein-mail.gs`) |
 | `BREVO_API_KEY` · `MAIL_FROM` | E-mail through Brevo instead |
+| `GOOGLE_CLIENT_ID` | Continue with Google (the public id of a Google Cloud *Web application* client; no secret is needed). Turns e-mail sending off |
 | `TELEGRAM_BOT_TOKEN` | The Telegram bot for codes, alerts and reminders |
 | `TURNSTILE_SITE_KEY` · `TURNSTILE_SECRET` | Cloudflare Turnstile robot check |
 | `GEMINI_API_KEY` · `GROQ_API_KEY` · `AI_EXTRA_PROVIDERS` | AI, see below |

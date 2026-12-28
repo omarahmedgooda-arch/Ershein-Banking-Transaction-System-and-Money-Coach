@@ -63,11 +63,15 @@ public class AuthService {
             u.setCreatedAt(BankClock.nowMillis());
             repos.users().insert(c, u);
             audit.append(c, cleanUsername, "REGISTER", "New customer " + name);
-            notifications.notify(c, u.getId(), "WELCOME", "Welcome to Ershein",
-                    "Open your first account to start. Save piece by piece, and we'll keep it safe.",
-                    "أهلاً بيك في قرشين", "افتح أول حساب علشان تبدأ. حط القرش عالقرش، واحنا نحرسه.");
+            welcome(notifications, c, u.getId());
             return u;
         });
+    }
+
+    static void welcome(NotificationService notifications, java.sql.Connection c, long userId) throws java.sql.SQLException {
+        notifications.notify(c, userId, "WELCOME", "Welcome to Ershein",
+                "Open your first account to start. Save piece by piece, and we'll keep it safe.",
+                "أهلاً بيك في قرشين", "افتح أول حساب علشان تبدأ. حط القرش عالقرش، واحنا نحرسه.");
     }
 
     /** Same inbox, different spelling: Gmail ignores dots, and "+anything" is an alias everywhere. */

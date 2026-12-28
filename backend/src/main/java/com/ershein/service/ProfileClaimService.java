@@ -119,6 +119,14 @@ public class ProfileClaimService {
         return out;
     }
 
+    /** With Google sign-in: the e-mail Google confirmed. The number can be added later from Login security. */
+    public void finishWithGoogle(long userId, String email) {
+        if (!needed(userId)) {
+            throw new ValidationException("Nothing to complete on this account.");
+        }
+        apply(userId, email, null);
+    }
+
     /** Step 2: the code from the e-mail. */
     public Map<String, Object> verify(long userId, String code) {
         String[] pending = db.read(c -> {
@@ -160,12 +168,12 @@ public class ProfileClaimService {
 
     private void apply(long userId, String email, String phone) {
         db.inTransaction(c -> {
-            try (PreparedStatement ps = c.prepareStatement("UPDATE users SET email = ?, phone = ? WHERE id = ?")) {
+            try (PreparedStatement ps = c.prepareStatement("UPDATE users SET email = ? WHERE id = ?")) {
                 ps.setString(1, email);
-                ps.setString(2, phone);
-                ps.setLong(3, userId);
+                ps.setLong(2, userId);
                 ps.executeUpdate();
             }
+            repos.users().updatePhone(c, userId, phone);
             try (PreparedStatement ps = c.prepareStatement("UPDATE profile_claims SET done_at = ?, code_hash = NULL WHERE user_id = ?")) {
                 ps.setLong(1, BankClock.nowMillis());
                 ps.setLong(2, userId);

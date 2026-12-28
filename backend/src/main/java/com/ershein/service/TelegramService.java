@@ -29,6 +29,7 @@ public class TelegramService {
 
     private final String token = env("TELEGRAM_BOT_TOKEN");
     private final Database db;
+    private final com.ershein.dao.UserDao users = new com.ershein.dao.UserDao();
     private final HttpClient http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(8)).build();
     private final Map<String, Long> linkCodes = new ConcurrentHashMap<>();
     private final SecureRandom random = new SecureRandom();
@@ -80,6 +81,13 @@ public class TelegramService {
                 "phoneUnverified", phoneUnverified(userId));
     }
 
+    /** With Google sign-in on, the number and Telegram are extras in Login security: nobody is stopped to add them. */
+    private volatile boolean optional;
+
+    public void makeOptional() {
+        optional = true;
+    }
+
     /** A new customer must confirm on Telegram that the mobile number is theirs before opening an account. */
     public void requirePhoneCheck(long userId) {
         if (!enabled()) {
@@ -101,6 +109,9 @@ public class TelegramService {
      * Accounts from before this check have no row.
      */
     public boolean phoneCheckPending(long userId) {
+        if (optional) {
+            return false;
+        }
         return db.read(c -> {
             try (PreparedStatement ps = c.prepareStatement("SELECT verified, skipped FROM phone_checks WHERE user_id = ?")) {
                 ps.setLong(1, userId);
@@ -259,6 +270,33 @@ public class TelegramService {
             }
             String shared = egyptian(String.valueOf(contact.get("phone_number")));
             String account = egyptian(accountPhone(linked));
+            if (accountPhone(linked) == null && shared == null) {
+                out.add(new Reply(chat, "الـ ATM بيشتغل برقم موبايل مصري بس، فالرقم ده ماتضافش. التنبيهات هتوصلك هنا عادي. "
+                        + "Only an Egyptian mobile number can be added. Alerts still come here.", NO_KEYBOARD));
+                return out;
+            }
+            if (accountPhone(linked) == null) {
+                // No number on the account yet: the one Telegram confirms becomes the account's number.
+                boolean free = db.inTransaction(c -> {
+                    if (users.existsByPhone(c, shared)) {
+                        return false;
+                    }
+                    users.updatePhone(c, linked, shared);
+                    try (PreparedStatement ps = c.prepareStatement(
+                            "INSERT OR REPLACE INTO phone_checks (user_id, verified, created_at) VALUES (?, 0, ?)")) {
+                        ps.setLong(1, linked);
+                        ps.setLong(2, System.currentTimeMillis());
+                        ps.executeUpdate();
+                    }
+                    return true;
+                });
+                if (!free) {
+                    out.add(new Reply(chat, "الرقم ده على حساب قرشين تاني، فماضفناهوش. التنبيهات هتوصلك هنا عادي. "
+                            + "This number is on another Ershein account, so it wasn't added. Alerts still come here.", NO_KEYBOARD));
+                    return out;
+                }
+                account = shared;
+            }
             if (shared != null && shared.equals(account)) {
                 db.inTransaction(c -> {
                     try (PreparedStatement ps = c.prepareStatement("UPDATE telegram_links SET phone_verified_at = ? WHERE user_id = ?")) {
@@ -355,14 +393,7 @@ public class TelegramService {
     }
 
     private String accountPhone(long userId) {
-        return db.read(c -> {
-            try (PreparedStatement ps = c.prepareStatement("SELECT phone FROM users WHERE id = ?")) {
-                ps.setLong(1, userId);
-                try (ResultSet rs = ps.executeQuery()) {
-                    return rs.next() ? rs.getString(1) : null;
-                }
-            }
-        });
+        return db.read(c -> users.findById(c, userId).map(com.ershein.model.User::getPhone).orElse(null));
     }
 
     /** "+20 101 234 5678", "201012345678" and "01012345678" all become 01012345678. */

@@ -10,10 +10,11 @@ import { Proverb } from '../components/ui';
 import SecondStep from '../components/SecondStep';
 import { time } from '../format';
 import { useL } from '../prefs';
+import { GoogleButton, useGoogleId } from '../google';
 
 export default function Login() {
   const L = useL();
-  const { login, complete, user, ready } = useAuth();
+  const { login, google, complete, user, ready } = useAuth();
   const navigate = useNavigate();
   const [form, setForm] = useState({ username: '', password: '' });
   const [error, setError] = useState(null);
@@ -21,6 +22,7 @@ export default function Login() {
   const [showDemo, setShowDemo] = useState(false);
   const [demoLogin, setDemoLogin] = useState(false);
   const [step, setStep] = useState(null);
+  const googleId = useGoogleId();
   useEffect(() => { get('/api/config').then((c) => setDemoLogin(!!c.demoLogin)).catch(() => {}); }, []);
   // This device logs in with Face ID / fingerprint: offer it first, and open it at once unless the person just logged out.
   const [bio, setBio] = useState(null); // the remembered username
@@ -37,7 +39,7 @@ export default function Login() {
     });
   }, [ready]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const go = (u) => navigate(u.mustChangePassword ? '/change-password' : u.completeProfile ? '/complete-profile' : u.role === 'ADMIN' ? '/admin' : '/');
+  const go = (u) => navigate(u.mustChangePassword ? '/change-password' : u.completeProfile ? '/complete-profile' : u.role === 'ADMIN' ? '/admin' : u.needsPin && u.noPassword ? '/profile?open=1' : '/');
   const bioLogin = async (who, auto = false) => {
     setBusy(true);
     setError(null);
@@ -58,6 +60,20 @@ export default function Login() {
   };
 
   if (ready && user) return <Navigate to={user.role === 'ADMIN' ? '/admin' : '/'} replace />;
+
+  const viaGoogle = async (credential) => {
+    setBusy(true);
+    setError(null);
+    try {
+      const u = await google(credential);
+      if (u?.step) { setStep(u.step); return; }
+      go(u);
+    } catch (err) {
+      setError(err);
+    } finally {
+      setBusy(false);
+    }
+  };
 
   const submit = async (e) => {
     e.preventDefault();
@@ -115,7 +131,14 @@ export default function Login() {
             <Fingerprint size={22} /> {L(`Log in with fingerprint · ${bio}`, `ادخل بالبصمة · ${bio}`)}
           </button>
           <button type="button" className="btn ghost sm" onClick={() => { forgetBio(); setBio(null); }}>{L('Use another account', 'ادخل بحساب تاني')}</button>
-          <p className="tiny muted">{L('or with your password', 'أو بالباسورد')}</p>
+          {!googleId && <p className="tiny muted">{L('or with your password', 'أو بالباسورد')}</p>}
+        </div>
+      )}
+
+      {googleId && (
+        <div className="stack" style={{ alignItems: 'center', gap: 12 }}>
+          <GoogleButton clientId={googleId} onCredential={viaGoogle} />
+          <p className="tiny muted">{L('or with your username and password', 'أو باسم المستخدم والباسورد')}</p>
         </div>
       )}
 
