@@ -74,6 +74,11 @@ public class SessionManager {
         sessions.values().removeIf(s -> s.userId() == userId && !s.token().equals(keepToken));
     }
 
+    /** After a username change, the open sessions carry the new name (it goes into the audit log). */
+    public void rename(long userId, String username) {
+        sessions.values().stream().filter(s -> s.userId() == userId).forEach(s -> s.rename(username));
+    }
+
     /** Logs a user out everywhere (used when an admin locks them). */
     public void invalidateUser(long userId) {
         sessions.values().removeIf(s -> s.userId() == userId);

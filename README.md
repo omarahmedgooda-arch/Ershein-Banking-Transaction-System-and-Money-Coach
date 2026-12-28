@@ -74,7 +74,7 @@ No loans, no interest-bearing accounts, no "buy now, pay later". When you want s
 - Receipts shared as images, statements as PDF or CSV.
 
 ### Security
-- **Continue with Google** (when `GOOGLE_CLIENT_ID` is set): new customers join with one tap, Google confirms the e-mail, and no codes are sent by e-mail. The mobile number and Telegram are optional and are added later from Login security.
+- **Continue with Google** (when `GOOGLE_CLIENT_ID` is set): new customers join with one tap, Google confirms the e-mail, each customer picks a **username**, and no codes are sent by e-mail. The mobile number and Telegram are optional and are added later from Login security.
 - Without it: e-mail verification at sign-up, a robot check (Cloudflare Turnstile) and no duplicate e-mail or phone.
 - Remembered devices; a new device needs a second step: e-mail code, Telegram code, an authenticator app (TOTP) or a passkey (Face ID, fingerprint, Windows Hello).
 - Codes always go **outside the app** (e-mail, Telegram, SMS inbox). Telegram also verifies the phone number with its *Share my number* button.
@@ -82,6 +82,7 @@ No loans, no interest-bearing accounts, no "buy now, pay later". When you want s
 - PBKDF2 passwords, short sessions, rate limits that trust only the proxy's address, a tamper-evident audit log.
 
 ### Bank officer console
+- **One login, two sides:** a team member is a customer like everybody else and moves to the console and back with one button. Every switch is in the audit log.
 - **Live alerts** (bell, sound, Telegram): large transfers, held transfers, locked users, many wrong passwords, card declines, waiting reviews and cash deposits.
 - Charts for the last 14 days, review queue, customer search, and controls: lock, freeze, reset PIN, sign out everywhere, forget devices, freeze or close the card, message one customer or everyone.
 - Tunable fraud rules, tamper-evident audit log with *Verify integrity*.
@@ -128,6 +129,7 @@ to `ershein-local.properties` next to the database (ignored by git). Seeded user
 | `MAIL_SCRIPT_URL` · `MAIL_SCRIPT_SECRET` | E-mail through a Google Apps Script web app (`docs/ershein-mail.gs`) |
 | `BREVO_API_KEY` · `MAIL_FROM` | E-mail through Brevo instead |
 | `GOOGLE_CLIENT_ID` | Continue with Google (the public id of a Google Cloud *Web application* client; no secret is needed). Turns e-mail sending off |
+| `ERSHEIN_STAFF_EMAILS` | The team's Google addresses, comma-separated (keep it only on the server). They use one account as customers and switch to the officer console; no shared officer account is made |
 | `TELEGRAM_BOT_TOKEN` | The Telegram bot for codes, alerts and reminders |
 | `TURNSTILE_SITE_KEY` · `TURNSTILE_SECRET` | Cloudflare Turnstile robot check |
 | `GEMINI_API_KEY` · `GROQ_API_KEY` · `AI_EXTRA_PROVIDERS` | AI, see below |

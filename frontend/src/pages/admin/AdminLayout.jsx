@@ -8,7 +8,7 @@ import Icon from '../../components/Icon';
 import { useL, usePrefs } from '../../prefs';
 
 export default function AdminLayout() {
-  const { user, logout } = useAuth();
+  const { user, logout, switchMode } = useAuth();
   const { prefs, update } = usePrefs();
   const L = useL();
   const toast = useToast();
@@ -60,6 +60,11 @@ export default function AdminLayout() {
             <Bell size={18} />{open > 0 && <span className="alert-count num">{open > 99 ? '99+' : open}</span>}
           </Link>
         </div>
+        {user?.staff && (
+          <button type="button" className="btn sm primary staff-back" style={{ flex: 'none' }} onClick={() => switchMode(false)}>
+            <Icon name="home" size={16} />{L('My account', 'حسابي')}
+          </button>
+        )}
         {links.map((l) => (
           <NavLink key={l.to} to={l.to} end={l.end}>
             <Icon name={l.icon} size={18} />{l.label}
@@ -72,6 +77,11 @@ export default function AdminLayout() {
             <button type="button" className={prefs.lang === 'en' ? 'on' : ''} onClick={() => update({ lang: 'en' })}>EN</button>
           </div>
           <p className="tiny muted">{L('Signed in as', 'داخل باسم')} <span dir="ltr">{user?.username}</span></p>
+          {user?.staff && (
+            <button type="button" className="btn sm primary" onClick={() => switchMode(false)} data-testid="to-customer">
+              <Icon name="home" size={16} />{L('My customer account', 'حسابي كعميل')}
+            </button>
+          )}
           <button type="button" className="btn sm" onClick={logout}><Icon name="logout" size={16} />{L('Log out', 'خروج')}</button>
         </div>
       </nav>

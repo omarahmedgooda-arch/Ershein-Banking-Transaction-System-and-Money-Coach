@@ -7,7 +7,8 @@ public final class Session {
 
     private final String token;
     private final long userId;
-    private final String username;
+    private volatile String username;
+    private volatile boolean adminMode;
     private final Role role;
     private volatile long lastSeen;
 
@@ -23,9 +24,18 @@ public final class Session {
         lastSeen = now;
     }
 
+    /** Uses the officer console now: a staff account, or a team member who switched to it. */
     public boolean isAdmin() {
+        return staffRole() || adminMode;
+    }
+
+    public boolean staffRole() {
         return role == Role.ADMIN;
     }
+
+    public boolean adminMode() { return adminMode; }
+    public void adminMode(boolean on) { adminMode = on; }
+    void rename(String newName) { username = newName; }
 
     public String token() { return token; }
     public long userId() { return userId; }

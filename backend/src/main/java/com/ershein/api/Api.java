@@ -61,7 +61,7 @@ public final class Api {
         // Public: tells the login page whether it may show the demo accounts (only with the published passwords).
         app.get("/api/config", ctx -> ctx.json(Map.of("demoLogin", com.ershein.service.Seeder.publicDemo(),
                 "mail", bank.mail.enabled(), "captchaSiteKey", com.ershein.security.HumanCheck.siteKey(),
-                "googleClientId", bank.google.clientId())));
+                "googleClientId", bank.google.clientId(), "passwordLogin", bank.google.passwordAccounts())));
 
         // ----- auth
         app.post("/api/auth/register", ctx -> {
@@ -189,8 +189,20 @@ public final class Api {
         });
         app.get("/api/me", ctx -> {
             Session s = session(ctx);
-            ctx.json(Map.of("user", UserDto.of(bank.auth.me(s.userId())),
+            ctx.json(Map.of("user", UserDto.of(bank.auth.me(s.userId()), s.adminMode()),
                     "unreadNotifications", bank.notifications.unread(s.userId())));
+        });
+        // A team member moves between the customer app and the officer console with the same login.
+        app.post("/api/me/mode", ctx -> {
+            Session s = session(ctx);
+            bank.staff.switchTo(s, ctx.bool("admin"));
+            ctx.json(Map.of("user", UserDto.of(bank.auth.me(s.userId()), s.adminMode())));
+        });
+        app.post("/api/me/username", ctx -> {
+            Session s = session(ctx);
+            var u = bank.staff.rename(bank.repos, s.userId(), ctx.str("username"));
+            bank.sessions.rename(u.getId(), u.getUsername());
+            ctx.json(Map.of("user", UserDto.of(u, s.adminMode())));
         });
         app.post("/api/me/password", ctx -> {
             Session s = session(ctx);
@@ -204,6 +216,7 @@ public final class Api {
         Dto.claimCheck = bank.claims::needed;
         Dto.phoneCheck = bank.telegram::phoneCheckPending;
         Dto.phoneUnverified = bank.telegram::phoneUnverified;
+        Dto.staff = bank.staff::isStaff;
         Dto.noPassword = bank.google::noPassword;
         Dto.pinMissing = uid -> !bank.pins.hasPin(uid);
         // "I don't have Telegram now": go on with the number unconfirmed (it can be confirmed later from Security).
@@ -699,7 +712,7 @@ public final class Api {
         }
         Session s = bank.sessions.validate(bearer(ctx), !"1".equals(ctx.header("X-Passive")));
         ctx.attribute(SESSION, s);
-        if (ctx.path().startsWith("/api/admin/") && !s.isAdmin()) {
+        if (ctx.path().startsWith("/api/admin/") && !bank.staff.mayUseConsole(s)) {
             throw new ForbiddenException();
         }
     }

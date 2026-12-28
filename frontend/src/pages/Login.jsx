@@ -23,7 +23,8 @@ export default function Login() {
   const [demoLogin, setDemoLogin] = useState(false);
   const [step, setStep] = useState(useLocation().state?.step || null);
   const googleId = useGoogleId();
-  useEffect(() => { get('/api/config').then((c) => setDemoLogin(!!c.demoLogin)).catch(() => {}); }, []);
+  const [passwordLogin, setPasswordLogin] = useState(true);
+  useEffect(() => { get('/api/config').then((c) => { setDemoLogin(!!c.demoLogin); setPasswordLogin(c.passwordLogin !== false); }).catch(() => {}); }, []);
   // This device logs in with Face ID / fingerprint: offer it first, and open it at once unless the person just logged out.
   const [bio, setBio] = useState(null); // the remembered username
   useEffect(() => {
@@ -138,11 +139,11 @@ export default function Login() {
       {googleId && (
         <div className="stack" style={{ alignItems: 'center', gap: 12 }}>
           <GoogleButton clientId={googleId} onCredential={viaGoogle} />
-          <p className="tiny muted">{L('or with your username and password', 'أو باسم المستخدم والباسورد')}</p>
+          {passwordLogin && <p className="tiny muted">{L('or with your username and password', 'أو باسم المستخدم والباسورد')}</p>}
         </div>
       )}
 
-      <form className="stack-lg" onSubmit={submit} noValidate>
+      {(passwordLogin || googleId === '') && <form className="stack-lg" onSubmit={submit} noValidate>
         <div className="field">
           <label htmlFor="username">{L('Username', 'اسم المستخدم')}</label>
           <input id="username" className="input" autoComplete="username" autoCapitalize="none" spellCheck={false}
@@ -154,7 +155,7 @@ export default function Login() {
             value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} />
         </div>
         <button className="btn primary block" disabled={busy}>{busy ? L('Logging in…', 'بيدخل…') : L('Log in', 'دخول')}</button>
-      </form>
+      </form>}
 
       <div className="spacer" />
 

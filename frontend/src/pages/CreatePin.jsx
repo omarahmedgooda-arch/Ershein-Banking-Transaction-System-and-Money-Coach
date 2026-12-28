@@ -1,5 +1,7 @@
+import { useState } from 'react';
 import { Navigate, useLocation, useNavigate } from 'react-router-dom';
 import SetPin from '../components/SetPin';
+import UsernameField from '../components/UsernameField';
 import { useAuth } from '../auth';
 import { useL } from '../prefs';
 
@@ -13,10 +15,22 @@ export default function CreatePin() {
   const navigate = useNavigate();
   const location = useLocation();
   const next = location.state?.from || '/';
+  // Joining with Google gives a username made from the e-mail; the customer can choose another one first.
+  const [named, setNamed] = useState(false);
 
   if (!ready) return null;
   if (!user) return <Navigate to="/login" replace />;
   if (!user.needsPin) return <Navigate to={user.role === 'ADMIN' ? '/admin' : next} replace />;
+
+  if (user.noPassword && !named) {
+    return (
+      <div className="auth stack" data-testid="choose-username">
+        <h1>{L(`Welcome, ${user.fullName.split(' ')[0]}`, `أهلًا يا ${user.fullName.split(' ')[0]}`)}</h1>
+        <p className="small muted">{L('Two quick steps: your username, then your transfer PIN.', 'خطوتين سريعين: اسم المستخدم، وبعده الرقم السري للتحويل.')}</p>
+        <UsernameField intro onDone={() => setNamed(true)} />
+      </div>
+    );
+  }
 
   return (
     <div className="auth stack" data-testid="create-pin">

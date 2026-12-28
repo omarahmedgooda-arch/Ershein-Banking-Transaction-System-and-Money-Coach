@@ -218,6 +218,46 @@ class GoogleSignInTest {
     }
 
     @Test
+    @DisplayName("A team member uses one account as customer and officer; nobody else can open the console")
+    void staff() {
+        Bank b = new Bank(bank.db, new GoogleToken(APP, () -> Map.of("k1", google.getPublic())), " Lead.Person@gmail.com, second@gmail.com ");
+        Seeder.seed(b, false);
+        assertTrue(b.db.read(c -> b.repos.users().findByRole(c, com.ershein.model.Role.ADMIN)).isEmpty());
+        assertFalse(b.google.passwordAccounts());
+        User lead = b.google.signIn(token("1", "leadperson@gmail.com"));
+        User other = b.google.signIn(token("2", "other.person@gmail.com"));
+        assertEquals(com.ershein.model.Role.CUSTOMER, lead.getRole());
+        var s = b.sessions.create(lead);
+        assertFalse(b.staff.mayUseConsole(s));
+        b.staff.switchTo(s, true);
+        assertTrue(s.isAdmin() && b.staff.mayUseConsole(s));
+        assertEquals(java.util.List.of(lead.getId()), b.db.read(b.staff::ids));
+        b.staff.switchTo(s, false);
+        assertFalse(s.isAdmin());
+        var o = b.sessions.create(other);
+        assertThrows(BankException.class, () -> b.staff.switchTo(o, true));
+        o.adminMode(true); // even if the flag were set, the list decides
+        assertFalse(b.staff.mayUseConsole(o));
+        // An account that only typed a teammate's address is not staff.
+        User fake = b.auth.register("Fake", "second@gmail.com", "01012345678", "fake.one", "Passw0rd1");
+        assertFalse(b.staff.isStaff(fake.getId()));
+    }
+
+    @Test
+    @DisplayName("Customers choose a username; taken and official-looking names are refused")
+    void usernames() {
+        User a = bank.google.signIn(token("1", "admin.x@gmail.com"));
+        assertFalse(a.getUsername().startsWith("admin"));
+        User b = bank.google.signIn(token("2", "bb.person@gmail.com"));
+        assertEquals("nour.1", bank.staff.rename(bank.repos, a.getId(), "Nour.1").getUsername());
+        assertNull(bank.auth.me(a.getId()).getPhone());
+        assertEquals("USERNAME_TAKEN", code(() -> bank.staff.rename(bank.repos, b.getId(), "nour.1")));
+        assertEquals("USERNAME_TAKEN", code(() -> bank.staff.rename(bank.repos, b.getId(), "Ershein_Support")));
+        User c = bank.google.signIn(token("3", "admin.x@company.example"));
+        assertNull(bank.auth.me(c.getId()).getPhone());
+    }
+
+    @Test
     @DisplayName("Without GOOGLE_CLIENT_ID it is off")
     void off() {
         Bank plain = new Bank(bank.db, new GoogleToken(" ", Map::of));

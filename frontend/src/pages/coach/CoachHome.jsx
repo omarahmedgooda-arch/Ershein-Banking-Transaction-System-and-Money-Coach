@@ -15,7 +15,7 @@ import RaiseBudget from '../../components/RaiseBudget';
 import { VerdictSheet } from '../../components/Verdict';
 
 export default function CoachHome() {
-  const { user, unread } = useAuth();
+  const { user, unread, switchMode } = useAuth();
   const { t, ar, prefs, update } = usePrefs();
   const [tour, setTour] = useState(false);
   const [raise, setRaise] = useState(false);
@@ -74,6 +74,11 @@ export default function CoachHome() {
       <div className="between">
         <span className="brand-word">قِرشين<small>ERSHEIN</small></span>
         <div className="row" style={{ gap: 8 }}>
+          {user?.staff && (
+            <button type="button" className="btn sm staff-home" onClick={() => switchMode(true)} data-testid="to-admin">
+              <ShieldCheck size={18} />{L2('أدمن', 'Admin')}
+            </button>
+          )}
           <button type="button" className="icon-btn" aria-label={L2('جولة سريعة', 'Quick tour')} onClick={() => setTour(true)} data-testid="tour-btn">
             <CircleHelp size={20} />
           </button>

@@ -94,6 +94,13 @@ export function AuthProvider({ children }) {
     return complete(res);
   };
 
+  /** A team member moves between the customer app and the officer console; the login stays the same. */
+  const switchMode = async (admin) => {
+    const res = await post('/api/me/mode', { admin });
+    setUser(res.user);
+    navigate(admin ? '/admin' : '/');
+  };
+
   /** Stores the session (and the remembered-device token) from a login or a passed second step. */
   const complete = (res) => {
     tokenStore.set(res.token);
@@ -118,7 +125,7 @@ export function AuthProvider({ children }) {
   };
 
   return (
-    <AuthContext.Provider value={{ user, ready, unread, setUnread, login, google, complete, logout, refresh }}>
+    <AuthContext.Provider value={{ user, ready, unread, setUnread, login, google, complete, logout, refresh, switchMode }}>
       {children}
     </AuthContext.Provider>
   );

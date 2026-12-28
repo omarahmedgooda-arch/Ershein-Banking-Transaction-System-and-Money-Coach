@@ -490,3 +490,14 @@ table.data td { padding: 12px 10px; border-top: 1px solid var(--border); vertica
 /* ---------- pages behind the tabs: no tab bar on a phone, the side menu on a laptop */
 @media (max-width: 1023px) { .app.sub .tabbar { display: none; } .app.sub .page { padding-bottom: 32px; } }
 @media (min-width: 1024px) { .app.sub > .page { max-width: 1040px; } }
+
+/* ---------- the team: one login, two sides */
+.staff-switch { display: none; }
+.staff-home { gap: 6px; height: 44px; }
+@media (max-width: 480px) { .staff-home { width: 44px; padding: 0; font-size: 0; gap: 0; } }
+@media (min-width: 1024px) {
+  .staff-home { display: none; }
+  .tabbar .staff-switch { display: flex; align-items: center; gap: 12px; margin-top: auto; padding: 11px 12px; border-radius: 12px; border: 1px solid var(--border); background: none; color: var(--primary-text); font-size: 14px; font-weight: 600; cursor: pointer; }
+}
+@media (max-width: 720px) { .admin-nav .staff-back { display: inline-flex; } }
+@media (min-width: 721px) { .admin-nav .staff-back { display: none; } }
