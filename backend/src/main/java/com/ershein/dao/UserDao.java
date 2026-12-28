@@ -32,6 +32,14 @@ public class UserDao {
         return phone == null || phone.startsWith(NO_PHONE) ? null : phone;
     }
 
+    public void updateUsername(Connection c, long userId, String username) throws SQLException {
+        try (PreparedStatement ps = c.prepareStatement("UPDATE users SET username = ? WHERE id = ?")) {
+            ps.setString(1, username);
+            ps.setLong(2, userId);
+            ps.executeUpdate();
+        }
+    }
+
     /** Sets the customer's number, or clears it with null. */
     public void updatePhone(Connection c, long userId, String phone) throws SQLException {
         String username = findById(c, userId).map(User::getUsername).orElseThrow();

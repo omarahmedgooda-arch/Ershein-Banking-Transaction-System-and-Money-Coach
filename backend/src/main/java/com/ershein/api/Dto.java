@@ -25,21 +25,28 @@ public final class Dto {
     /** Set once at start-up: true when the customer has no transfer PIN yet. */
     static volatile java.util.function.LongPredicate pinMissing = id -> false;
 
+    /** Set once at start-up: true for a team member, who can switch to the officer console. */
+    static volatile java.util.function.LongPredicate staff = id -> false;
     /** Set once at start-up: true for a customer who logs in with Google only. */
     static volatile java.util.function.LongPredicate noPassword = id -> false;
 
     public record UserDto(long id, String fullName, String username, String email, String phone, String role,
                           boolean mustChangePassword, boolean completeProfile, boolean phoneCheck,
-                          boolean phoneUnverified, boolean needsPin, boolean noPassword) {
+                          boolean phoneUnverified, boolean needsPin, boolean noPassword, boolean staff) {
         static UserDto of(User u) {
+            return of(u, false);
+        }
+
+        /** console: a team member is in the officer console now, so the app shows that side. */
+        static UserDto of(User u, boolean console) {
             boolean claim = claimCheck.test(u.getId());
             boolean customer = !u.isAdmin();
             // phoneCheck: a new customer still has to confirm the mobile number on Telegram (this also links the bot).
             // needsPin: a customer chooses their own transfer PIN right after the first login; nobody is given one.
             return new UserDto(u.getId(), u.getFullName(), u.getUsername(), claim ? "" : u.getEmail(), claim || u.getPhone() == null ? "" : u.getPhone(),
-                    u.getRole().name(), u.isMustChangePassword(), claim, !claim && customer && Dto.phoneCheck.test(u.getId()),
+                    console ? com.ershein.model.Role.ADMIN.name() : u.getRole().name(), u.isMustChangePassword(), claim, !claim && customer && Dto.phoneCheck.test(u.getId()),
                     !claim && customer && Dto.phoneUnverified.test(u.getId()), !claim && customer && Dto.pinMissing.test(u.getId()),
-                    customer && Dto.noPassword.test(u.getId()));
+                    customer && Dto.noPassword.test(u.getId()), customer && Dto.staff.test(u.getId()));
         }
     }
 

@@ -36,15 +36,18 @@ public class AdminAlertService {
     private final AdminService admin;
     private final CashService cash;
     private final TelegramService telegram;
+    private final StaffService staffService;
     private long lastAudit = -1;
     private long lastTx = -1;
 
-    public AdminAlertService(Database db, Repositories repos, AdminService admin, CashService cash, TelegramService telegram) {
+    public AdminAlertService(Database db, Repositories repos, AdminService admin, CashService cash, TelegramService telegram,
+                             StaffService staffService) {
         this.db = db;
         this.repos = repos;
         this.admin = admin;
         this.cash = cash;
         this.telegram = telegram;
+        this.staffService = staffService;
         db.inTransaction(c -> {
             try (var st = c.createStatement()) {
                 st.execute("CREATE TABLE IF NOT EXISTS admin_alerts (id INTEGER PRIMARY KEY AUTOINCREMENT, kind TEXT NOT NULL, "
@@ -257,10 +260,11 @@ public class AdminAlertService {
             });
         }
         if (!raised.isEmpty()) {
-            List<User> staff = db.read(c -> repos.users().findByRole(c, Role.ADMIN));
+            java.util.Set<Long> staff = new java.util.LinkedHashSet<>(db.read(staffService::ids));
+            db.read(c -> repos.users().findByRole(c, Role.ADMIN)).forEach(u -> staff.add(u.getId()));
             for (String[] a : raised) {
-                for (User s : staff) {
-                    telegram.send(s.getId(), "🚨 " + a[0] + "\n" + a[1]);
+                for (long s : staff) {
+                    telegram.send(s, "🚨 " + a[0] + "\n" + a[1]);
                 }
             }
         }

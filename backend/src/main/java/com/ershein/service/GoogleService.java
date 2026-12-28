@@ -149,6 +149,16 @@ public class GoogleService {
         return db.read(c -> flag(c, userId) == 1);
     }
 
+    /** False when every account logs in with Google, so the login page needs no password form. */
+    public boolean passwordAccounts() {
+        return !enabled() || db.read(c -> {
+            try (PreparedStatement ps = c.prepareStatement("SELECT 1 FROM users u LEFT JOIN google_links g ON g.user_id = u.id "
+                    + "WHERE COALESCE(g.no_password, 0) = 0 LIMIT 1"); ResultSet rs = ps.executeQuery()) {
+                return rs.next();
+            }
+        });
+    }
+
     public boolean linked(long userId) {
         return db.read(c -> linked(c, userId));
     }
@@ -194,6 +204,11 @@ public class GoogleService {
     String freeUsername(Connection c, String email) throws SQLException {
         String base = email.split("@")[0].split("\\+")[0].toLowerCase(java.util.Locale.ROOT).replaceAll("[^a-z0-9._]", "");
         base = base.length() > 24 ? base.substring(0, 24) : base;
+        try {
+            StaffService.checkFree(base, false);
+        } catch (ValidationException reserved) {
+            base = "";
+        }
         if (base.length() < 3) {
             base = "user" + base;
         }

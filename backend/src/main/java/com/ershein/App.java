@@ -15,6 +15,7 @@ import com.ershein.web.WebServer;
  *   <li>PORT – HTTP port (default 7070)</li>
  *   <li>ERSHEIN_DB – JDBC URL (default jdbc:sqlite:ershein.db)</li>
  *   <li>ERSHEIN_DEMO_DATA – create demo customers on first start (default true)</li>
+ *   <li>ERSHEIN_MOVED_TO – this server only sends people to that https address</li>
  *   <li>GEMINI_API_KEY / GROQ_API_KEY – turn on the AI coach and receipt reading (optional)</li>
  *   <li>ERSHEIN_ALLOWED_ORIGIN – web app origin when the frontend is hosted elsewhere (for deploy)</li>
  * </ul>
@@ -27,6 +28,12 @@ public final class App {
     public static void main(String[] args) throws Exception {
         boolean fixedPort = com.ershein.util.Env.get("PORT") != null && !com.ershein.util.Env.get("PORT").isBlank();
         int port = Integer.parseInt(env("PORT", "7070"));
+        String moved = com.ershein.web.MovedSite.target();
+        if (moved != null) {
+            com.ershein.web.MovedSite.start(port, moved);
+            System.out.println("  Ershein moved. This server only sends people to " + moved);
+            return;
+        }
         boolean openBrowser = java.util.Arrays.asList(args).contains("--open");
         String dbUrl = env("ERSHEIN_DB", "jdbc:sqlite:ershein.db");
         boolean demo = Boolean.parseBoolean(env("ERSHEIN_DEMO_DATA", "true"));

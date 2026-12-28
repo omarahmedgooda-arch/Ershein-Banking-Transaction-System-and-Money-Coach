@@ -39,7 +39,8 @@ public final class Seeder {
 
     public static void seed(Bank bank, boolean demoData) {
         boolean hasAdmin = bank.db.read(c -> !bank.repos.users().findByRole(c, Role.ADMIN).isEmpty());
-        if (!hasAdmin) {
+        // With a team list, the team opens the console with their own Google accounts: no shared officer account.
+        if (!hasAdmin && !bank.staff.enabled()) {
             bank.db.inTransaction(c -> {
                 User admin = new User("Bank Officer", "officer@ershein.bank", "01000000000", ADMIN_USERNAME, Role.ADMIN);
                 AuthService.setPassword(admin, officerPassword());

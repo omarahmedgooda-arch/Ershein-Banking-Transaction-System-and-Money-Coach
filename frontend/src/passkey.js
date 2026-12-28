@@ -56,6 +56,8 @@ const ls = {
 };
 export const bioUser = () => ls.get(BIO_KEY);
 export const rememberBio = (username) => ls.set(BIO_KEY, String(username).toLowerCase());
+/** The remembered fingerprint login follows a username change. */
+export const renameBio = (from, to) => { if (bioUser() === String(from).toLowerCase()) rememberBio(to); };
 export const forgetBio = () => ls.del(BIO_KEY);
 /** "Later" hides the question on this device for 3 days. */
 export const bioAskedRecently = (username) => Date.now() - Number(ls.get(ASKED_KEY + String(username).toLowerCase()) || 0) < 3 * 86_400_000;

@@ -93,7 +93,7 @@ public class MailService {
 
     private static String siteUrl() {
         String v = env("ERSHEIN_PUBLIC_URL");
-        return v == null ? "https://ershein-production.up.railway.app" : v.replaceAll("/+$", "");
+        return v == null ? "https://ershein.duckdns.org" : v.replaceAll("/+$", "");
     }
 
     /**

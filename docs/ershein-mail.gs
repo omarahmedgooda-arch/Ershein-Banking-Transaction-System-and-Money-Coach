@@ -2,7 +2,7 @@
 // 1) script.google.com → New project → paste this file.
 // 2) Project Settings → Script properties → add SECRET = (a long random password you invent).
 // 3) Deploy → New deployment → Web app → Execute as: Me, Who has access: Anyone → Deploy → copy the URL.
-// 4) In Railway: MAIL_SCRIPT_URL = that URL, MAIL_SCRIPT_SECRET = the same SECRET.
+// 4) On the server: MAIL_SCRIPT_URL = that URL, MAIL_SCRIPT_SECRET = the same SECRET.
 // Gmail allows about 100 e-mails a day this way: plenty for the demo.
 function doPost(e) {
   var body = JSON.parse(e.postData.contents);

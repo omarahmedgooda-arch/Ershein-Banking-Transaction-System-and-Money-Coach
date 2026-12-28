@@ -30,6 +30,7 @@ public final class Bank {
     public final CashService cash;
     public final TelegramService telegram;
     public final GoogleService google;
+    public final StaffService staff;
     public final LifeService life;
     public final CardService cards;
     public final ProfileClaimService claims;
@@ -45,6 +46,10 @@ public final class Bank {
 
     /** Tests pass their own Google keys here. */
     public Bank(Database db, com.ershein.security.GoogleToken googleToken) {
+        this(db, googleToken, StaffService.fromEnv());
+    }
+
+    public Bank(Database db, com.ershein.security.GoogleToken googleToken, String staffEmails) {
         this.db = db;
         this.repos = Repositories.create();
         this.audit = new AuditService(db, repos);
@@ -68,6 +73,7 @@ public final class Bank {
         this.mail = new MailService();
         this.telegram = new TelegramService(db);
         this.google = new GoogleService(db, repos, audit, notifications, sessions, googleToken);
+        this.staff = new StaffService(db, audit, google.enabled() ? staffEmails : null);
         if (google.enabled()) {
             telegram.makeOptional();
         }
@@ -109,7 +115,7 @@ public final class Bank {
         push.upcoming(uid -> life.upcoming(uid, 7));
         notifications.listenReminders(push::remind);
         this.admin = new AdminService(db, repos, settings, audit, notifications, transactions, sessions, fraudEngine);
-        this.alerts = new AdminAlertService(db, repos, admin, cash, telegram);
+        this.alerts = new AdminAlertService(db, repos, admin, cash, telegram, staff);
     }
 
     private String emailOf(long userId) {

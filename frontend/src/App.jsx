@@ -16,7 +16,7 @@ import { Budget, Zakat } from './pages/coach/Tools';
 import QuickAdd from './components/QuickAdd';
 import { useQuickAdd } from './coach';
 import { usePrefs } from './prefs';
-import { Home as HomeI, MessageCircle, Plus, ReceiptText, Target } from 'lucide-react';
+import { Home as HomeI, MessageCircle, ShieldCheck, Plus, ReceiptText, Target } from 'lucide-react';
 import { lazy, Suspense, useEffect } from 'react';
 import { useLocation, useSearchParams } from 'react-router-dom';
 import { enablePush, permission, savePushPrefs } from './push';
@@ -78,7 +78,8 @@ function Guard({ role }) {
 
 /** sub: a page behind the tabs. On a phone it has no tab bar; on a laptop the side menu stays. */
 function CustomerLayout({ sub = false }) {
-  const { t, dark, prefs } = usePrefs();
+  const { t, dark, prefs, ar } = usePrefs();
+  const { user, switchMode } = useAuth();
   const { show } = useQuickAdd();
   const [params, setParams] = useSearchParams();
 
@@ -122,6 +123,11 @@ function CustomerLayout({ sub = false }) {
             <Plus size={26} strokeWidth={2.4} /><span className="fab-label">{t('add')}</span>
           </button>
         )))}
+        {user?.staff && (
+          <button type="button" className="staff-switch" onClick={() => switchMode(true)}>
+            <ShieldCheck size={22} strokeWidth={1.9} />{ar ? 'لوحة الأدمن' : 'Admin console'}
+          </button>
+        )}
       </nav>
       <QuickAdd />
     </div>

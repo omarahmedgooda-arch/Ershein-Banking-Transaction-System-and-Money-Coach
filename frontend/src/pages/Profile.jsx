@@ -4,6 +4,7 @@ import { get, post } from '../api';
 import { useAuth } from '../auth';
 import Icon from '../components/Icon';
 import SetPin from '../components/SetPin';
+import UsernameField from '../components/UsernameField';
 import { useToast } from '../components/Toast';
 import { AmountInput, BackButton, ErrorCard, Proverb, Sheet, Skeleton, useLoader } from '../components/ui';
 import { dateTime, egp, typeLabel } from '../format';
@@ -22,6 +23,7 @@ export default function Profile() {
   const phonePending = tg.data?.phoneCheck === true;
   const [pinSheet, setPinSheet] = useState(params.get('pin') === '1');
   const [opening, setOpening] = useState(params.get('open') === '1');
+  const [naming, setNaming] = useState(false);
   const [sound, setSound] = useState(soundOn());
 
   const toggleSound = () => {
@@ -53,7 +55,8 @@ export default function Profile() {
         </div>
         <div>
           <h1 style={{ fontSize: 20 }}>{user?.fullName}</h1>
-          <p className="small muted">@{user?.username}</p>
+          <p className="small muted row" style={{ gap: 10 }}><span dir="ltr">@{user?.username}</span>
+            <button type="button" className="link-btn" onClick={() => setNaming(true)} data-testid="edit-username">{L('Change', 'تغيير')}</button></p>
         </div>
       </div>
 
@@ -101,6 +104,7 @@ export default function Profile() {
       
 
       {opening && !tg.loading && !phonePending && <OpenAccount onClose={() => setOpening(false)} onDone={accounts.reload} />}
+      {naming && <Sheet title={L('Username', 'اسم المستخدم')} onClose={() => setNaming(false)}><UsernameField onDone={() => setNaming(false)} /></Sheet>}
       {pinSheet && <SetPin change={pin.data?.set} onClose={() => setPinSheet(false)} onDone={() => { setPinSheet(false); pin.reload(); }} />}
     </main>
   );
