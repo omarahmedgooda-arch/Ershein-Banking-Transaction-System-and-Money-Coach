@@ -7,6 +7,7 @@ so Ershein gets a container with no public port, and that nginx gets one extra s
 |---|---|
 | `publish.sh` | Copies the app, the data and the settings to the server, starts Ershein, gets the certificate and checks that the other sites still answer |
 | `fresh-start.sh` | Empties the database (after a last backup) and sets who the team is |
+| `team.sh` | Shows, adds or removes admins without touching the data |
 | `pull-from-railway.sh` | Used once by `publish.sh`, in a throwaway container: signs in to Railway and copies the database and the variables |
 
 ```

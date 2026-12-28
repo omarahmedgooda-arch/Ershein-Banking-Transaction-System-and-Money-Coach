@@ -5,6 +5,7 @@ import { play, soundFor } from './sound';
 import { localize } from './serverText';
 import { useToast } from './components/Toast';
 import { usePrefs } from './prefs';
+import { listenForAppLogin, onAppCredential } from './appLogin';
 
 const AuthContext = createContext(null);
 const DEVICE_KEY = 'ershein.device';
@@ -93,6 +94,24 @@ export function AuthProvider({ children }) {
     if (res.step) return { step: res.step };
     return complete(res);
   };
+
+  // The Android app: Google's answer comes back from the phone's browser. If Android closed the app meanwhile,
+  // no button is waiting for it, so it simply logs in.
+  const latest = useRef(null);
+  latest.current = { google, user };
+  useEffect(() => {
+    const off = onAppCredential(async (credential, e) => {
+      if (e) { toast(e.message, 'bad'); return; }
+      if (latest.current.user) return;
+      try {
+        const u = await latest.current.google(credential);
+        if (u?.step) navigate('/login', { state: { step: u.step } });
+        else navigate(u.needsPin ? '/profile?open=1' : '/');
+      } catch (err) { toast(err.message, 'bad'); }
+    }, { isFallback: true });
+    const stop = listenForAppLogin();
+    return () => { off(); stop(); };
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   /** A team member moves between the customer app and the officer console; the login stays the same. */
   const switchMode = async (admin) => {

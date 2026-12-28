@@ -32,6 +32,7 @@ public final class Api {
 
     private static final String SESSION = "session";
     private static final Set<String> PUBLIC = Set.of("/api/health", "/api/config", "/api/auth/login", "/api/auth/register", "/api/auth/google",
+            "/api/auth/app/start", "/api/auth/app/leave", "/api/auth/app/finish",
             "/api/atm/withdraw", "/api/auth/step/verify", "/api/auth/step/resend", "/api/auth/step/passkey-options", "/api/auth/step/passkey",
             "/api/auth/passkey/start");
 
@@ -39,6 +40,8 @@ public final class Api {
     // ERSHEIN_TEST_MODE=true (local automation runs only) raises the limits so a test suite can log in many times.
     private static final boolean TEST_MODE = "true".equalsIgnoreCase(com.ershein.util.Env.get("ERSHEIN_TEST_MODE"));
     private final RateLimiter loginLimiter = new RateLimiter(TEST_MODE ? 1000 : 10, 60_000);
+    private final RateLimiter appLoginLimiter = new RateLimiter(TEST_MODE ? 1000 : 30, 60_000);
+    private final com.ershein.security.AppHandoff appHandoff = new com.ershein.security.AppHandoff();
     private final RateLimiter atmLimiter = new RateLimiter(TEST_MODE ? 1000 : 10, 60_000);
     private final RateLimiter houseLimiter = new RateLimiter(TEST_MODE ? 1000 : 10, 60_000);
     private final RateLimiter registerLimiter = new RateLimiter(TEST_MODE ? 1000 : 5, 60_000);
@@ -92,6 +95,19 @@ public final class Api {
                 return;
             }
             ctx.json(Map.of("token", bank.sessions.create(user).token(), "user", UserDto.of(user)));
+        });
+        // The Android app signs in with Google through the phone's browser (see AppHandoff).
+        app.post("/api/auth/app/start", ctx -> {
+            appLoginLimiter.check(ctx.ip(), BankClock.nowMillis());
+            ctx.json(Map.of("id", appHandoff.start(ctx.str("challenge"))));
+        });
+        app.post("/api/auth/app/leave", ctx -> {
+            appLoginLimiter.check(ctx.ip(), BankClock.nowMillis());
+            ctx.json(Map.of("code", appHandoff.leave(ctx.str("id"), ctx.str("credential"))));
+        });
+        app.post("/api/auth/app/finish", ctx -> {
+            appLoginLimiter.check(ctx.ip(), BankClock.nowMillis());
+            ctx.json(Map.of("credential", appHandoff.take(ctx.str("id"), ctx.str("code"), ctx.str("secret"))));
         });
         app.post("/api/auth/login", ctx -> {
             loginLimiter.check(ctx.ip(), BankClock.nowMillis());

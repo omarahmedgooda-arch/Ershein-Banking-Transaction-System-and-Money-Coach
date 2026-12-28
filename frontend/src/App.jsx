@@ -43,6 +43,7 @@ import Customers from './pages/admin/Customers';
 import AuditLog from './pages/admin/AuditLog';
 import Rules from './pages/admin/Rules';
 import CashDesk from './pages/admin/CashDesk';
+import AppLogin from './pages/AppLogin';
 import Atm from './pages/Atm';
 import CompleteProfile from './pages/CompleteProfile';
 import ConfirmPhone from './pages/ConfirmPhone';
@@ -153,6 +154,7 @@ export default function App() {
         <Route path="/confirm-phone" element={<ConfirmPhone />} />
         <Route path="/create-pin" element={<CreatePin />} />
       </Route>
+      <Route path="/app-login" element={<AppLogin />} />
       <Route path="/atm" element={<Atm />} />
 
       <Route element={<Guard role="CUSTOMER" />}>

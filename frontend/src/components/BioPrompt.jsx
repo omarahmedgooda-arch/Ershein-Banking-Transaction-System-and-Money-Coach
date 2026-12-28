@@ -8,7 +8,7 @@ import { addDevicePasskey, bioAskLater, bioAskedRecently, bioUser, platformAvail
 import { useToast } from './Toast';
 import { useL } from '../prefs';
 
-const SKIP = ['/login', '/register', '/welcome', '/change-password', '/complete-profile', '/confirm-phone', '/atm'];
+const SKIP = ['/login', '/register', '/welcome', '/change-password', '/complete-profile', '/confirm-phone', '/atm', '/app-login'];
 
 /**
  * After a login with the password, asks once whether this device should log in with Face ID / fingerprint next time,
