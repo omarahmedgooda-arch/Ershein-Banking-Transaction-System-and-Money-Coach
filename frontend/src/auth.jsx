@@ -4,6 +4,7 @@ import { api, get, post, setUnauthorizedHandler, tokenStore } from './api';
 import { play, soundFor } from './sound';
 import { localize } from './serverText';
 import { useToast } from './components/Toast';
+import { usePrefs } from './prefs';
 
 const AuthContext = createContext(null);
 const DEVICE_KEY = 'ershein.device';
@@ -14,6 +15,7 @@ export function AuthProvider({ children }) {
   const [ready, setReady] = useState(false);
   const navigate = useNavigate();
   const toast = useToast();
+  const { update } = usePrefs();
   const lastUnread = useRef(null);
 
   const refresh = useCallback(async () => {
@@ -97,6 +99,7 @@ export function AuthProvider({ children }) {
     tokenStore.set(res.token);
     if (res.deviceToken) { try { localStorage.setItem(DEVICE_KEY, res.deviceToken); } catch { /* private mode */ } }
     setUser(res.user);
+    update({ onboarded: true }); // this device has an account: from now on it opens on the login, not the landing page
     refresh().catch(() => {});
     return res.user;
   };
