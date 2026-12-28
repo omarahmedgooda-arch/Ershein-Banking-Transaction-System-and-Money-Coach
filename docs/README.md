@@ -3,6 +3,10 @@
 Everything the team **Status 404** produced for the DEPI graduation project (Software Testing track).
 Group code: `CAI5_SWD6_S5_Odd_Software Tester`
 
+The live site is **https://ershein.duckdns.org**. The documents describe the version that was handed in. Added after it:
+Continue with Google (the mobile number and Telegram became optional), the landing page, the full-width laptop layout,
+and hosting on the team's own server instead of Railway. The test reports are kept exactly as they were run.
+
 ## Documents (`documents/`)
 | File | What it is |
 |---|---|
