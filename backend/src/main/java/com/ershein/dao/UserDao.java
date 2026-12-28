@@ -18,13 +18,37 @@ public class UserDao {
     private static final String COLUMNS = "id, full_name, email, phone, username, password_hash, salt, role, "
             + "failed_attempts, locked_until, must_change_password, created_at";
 
+    /**
+     * The phone column is NOT NULL and UNIQUE, and a customer who joins with Google may have no number yet.
+     * Such a row stores "none:username", which no real number can match; the rest of the code sees null.
+     */
+    private static final String NO_PHONE = "none:";
+
+    private static String toColumn(String phone, String username) {
+        return phone == null ? NO_PHONE + username : phone;
+    }
+
+    private static String fromColumn(String phone) {
+        return phone == null || phone.startsWith(NO_PHONE) ? null : phone;
+    }
+
+    /** Sets the customer's number, or clears it with null. */
+    public void updatePhone(Connection c, long userId, String phone) throws SQLException {
+        String username = findById(c, userId).map(User::getUsername).orElseThrow();
+        try (PreparedStatement ps = c.prepareStatement("UPDATE users SET phone = ? WHERE id = ?")) {
+            ps.setString(1, toColumn(phone, username));
+            ps.setLong(2, userId);
+            ps.executeUpdate();
+        }
+    }
+
     public long insert(Connection c, User u) throws SQLException {
         String sql = "INSERT INTO users (full_name, email, phone, username, password_hash, salt, role, "
                 + "failed_attempts, locked_until, must_change_password, created_at) VALUES (?,?,?,?,?,?,?,?,?,?,?)";
         try (PreparedStatement ps = c.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
             ps.setString(1, u.getFullName());
             ps.setString(2, u.getEmail());
-            ps.setString(3, u.getPhone());
+            ps.setString(3, toColumn(u.getPhone(), u.getUsername()));
             ps.setString(4, u.getUsername());
             ps.setString(5, u.getPasswordHash());
             ps.setString(6, u.getSalt());
@@ -140,7 +164,7 @@ public class UserDao {
                 u.setId(rs.getLong("id"));
                 u.setFullName(rs.getString("full_name"));
                 u.setEmail(rs.getString("email"));
-                u.setPhone(rs.getString("phone"));
+                u.setPhone(fromColumn(rs.getString("phone")));
                 u.setUsername(rs.getString("username"));
                 u.setPasswordHash(rs.getString("password_hash"));
                 u.setSalt(rs.getString("salt"));

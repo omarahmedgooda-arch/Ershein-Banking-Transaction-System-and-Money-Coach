@@ -134,7 +134,7 @@ public class AdminService {
                     accounts.add(new AccountSummary(a.getId(), a.getAccountNumber(), a.getType().name(),
                             a.getBalance(), a.getHoldAmount(), a.getStatus().name()));
                 }
-                out.add(new CustomerView(u.getId(), u.getFullName(), u.getUsername(), u.getEmail(), u.getPhone(),
+                out.add(new CustomerView(u.getId(), u.getFullName(), u.getUsername(), u.getEmail(), u.getPhone() == null ? "" : u.getPhone(),
                         u.isLocked(now), u.getLockedUntil(), u.getCreatedAt(), accounts));
             }
             return out;

@@ -6,6 +6,7 @@ import Icon from '../components/Icon';
 import SecondStep from '../components/SecondStep';
 import { Proverb } from '../components/ui';
 import { useL } from '../prefs';
+import { GoogleButton, useGoogleId } from '../google';
 
 const rules = [
   { test: (p) => p.length >= 8, label: '8+ characters', ar: '8 حروف أو أكتر' },
@@ -16,7 +17,8 @@ const rules = [
 
 export default function Register() {
   const L = useL();
-  const { login } = useAuth();
+  const { login, google } = useAuth();
+  const googleId = useGoogleId();
   const [step, setStep] = useState(null);
   const [siteKey, setSiteKey] = useState('');
   const [captcha, setCaptcha] = useState('');
@@ -58,6 +60,20 @@ export default function Register() {
     }
   };
 
+  const viaGoogle = async (credential) => {
+    setBusy(true);
+    setServerError('');
+    try {
+      const u = await google(credential);
+      if (u?.step) { setStep(u.step); return; }
+      navigate(u.needsPin ? '/profile?open=1' : '/');
+    } catch (err) {
+      setServerError(err.message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const field = (key, label, props = {}) => (
     <div className="field">
       <label htmlFor={key}>{label}</label>
@@ -69,7 +85,7 @@ export default function Register() {
   // Cloudflare Turnstile ("are you a person?") when the server has keys.
   useEffect(() => { get('/api/config').then((c) => setSiteKey(c.captchaSiteKey || '')).catch(() => {}); }, []);
   useEffect(() => {
-    if (!siteKey) return;
+    if (!siteKey || googleId !== '') return;
     // Explicit render, so the box also appears when the page is opened again without a reload.
     const draw = () => {
       const box = document.getElementById('captcha-box');
@@ -84,7 +100,7 @@ export default function Register() {
       sc.id = 'cf-turnstile'; sc.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit&onload=onTurnstileLoad'; sc.async = true;
       document.head.appendChild(sc);
     }
-  }, [siteKey]);
+  }, [siteKey, googleId]);
 
   if (step) {
     return <div className="auth"><SecondStep step={step} onDone={() => navigate('/profile?open=1')} /></div>;
@@ -101,7 +117,18 @@ export default function Register() {
         <p className="small muted">{L('Takes a minute. No fees, no interest.', 'دقيقة واحدة. من غير رسوم ولا فوايد.')}</p>
       </div>
       {serverError && <div role="alert" className="alert bad small">{serverError}</div>}
-      <form className="stack-lg" onSubmit={submit} noValidate>
+      {googleId && (
+        <div className="stack-lg" data-testid="google-register" aria-busy={busy}>
+          <GoogleButton clientId={googleId} onCredential={viaGoogle} />
+          <p className="small muted" style={{ textAlign: 'center' }}>
+            {L('No password, no codes, and no phone number needed.', 'من غير باسورد ولا أكواد ولا رقم موبايل.')}
+          </p>
+          <p className="small muted" style={{ textAlign: 'center' }}>
+            {L('Already have an account?', 'عندك حساب؟')} <Link to="/login" style={{ fontWeight: 600 }}>{L('Log in', 'ادخل')}</Link>
+          </p>
+        </div>
+      )}
+      {googleId === '' && <form className="stack-lg" onSubmit={submit} noValidate>
         {field('fullName', L('Full name', 'الاسم بالكامل'), { autoComplete: 'name', placeholder: 'Omar Ahmed' })}
         {field('email', L('Email', 'الإيميل'), { type: 'email', autoComplete: 'email', placeholder: 'name@example.com' })}
         {field('phone', L('Mobile number', 'رقم الموبايل'), { inputMode: 'tel', autoComplete: 'tel', placeholder: '01012345678' })}
@@ -123,7 +150,7 @@ export default function Register() {
           aria-hidden="true" className="sr-only" style={{ opacity: 0 }} />
         {siteKey && <div id="captcha-box" style={{ alignSelf: 'center', minHeight: 65 }} />}
         <button className="btn primary block" disabled={busy}>{busy ? L('Creating…', 'بنعمل الحساب…') : L('Create account', 'اعمل الحساب')}</button>
-      </form>
+      </form>}
     </div>
   );
 }

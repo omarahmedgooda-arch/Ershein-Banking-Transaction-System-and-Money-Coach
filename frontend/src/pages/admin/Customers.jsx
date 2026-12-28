@@ -56,7 +56,7 @@ export default function Customers() {
                 <div className="tx-icon" style={{ borderRadius: '50%', fontWeight: 600, fontSize: 13 }}>{c.fullName.split(' ').map((p) => p[0]).slice(0, 2).join('')}</div>
                 <div>
                   <p style={{ fontWeight: 600 }}>{c.fullName}</p>
-                  <p className="tiny muted">@{c.username} · {c.phone} · {c.accounts.length} {L(c.accounts.length === 1 ? 'account' : 'accounts', 'حساب')}</p>
+                  <p className="tiny muted">@{c.username} · {c.phone || L('no phone', 'من غير رقم')} · {c.accounts.length} {L(c.accounts.length === 1 ? 'account' : 'accounts', 'حساب')}</p>
                 </div>
               </div>
               <div className="row" style={{ gap: 8 }}>

@@ -72,12 +72,23 @@ public class PinService {
 
     /** Creates or changes the PIN. Needs the login password, so a thief with an open phone can't change it. */
     public void set(long userId, String password, String pin) {
-        validate(pin);
-        db.inTransaction(c -> {
-            User u = repos.users().findById(c, userId).orElseThrow(() -> new NotFoundException("User"));
+        set(userId, u -> {
             if (password == null || !PasswordHasher.verify(password, u.getSalt(), u.getPasswordHash())) {
                 throw new ValidationException("WRONG_PASSWORD", "Your password is not correct.");
             }
+        }, pin);
+    }
+
+    /** For a customer who logs in with Google only: the caller has already made sure this is the account's person. */
+    public void setConfirmed(long userId, String pin) {
+        set(userId, u -> { }, pin);
+    }
+
+    private void set(long userId, java.util.function.Consumer<User> ownerCheck, String pin) {
+        validate(pin);
+        db.inTransaction(c -> {
+            User u = repos.users().findById(c, userId).orElseThrow(() -> new NotFoundException("User"));
+            ownerCheck.accept(u);
             boolean existed = find(c, userId) != null;
             String salt = PasswordHasher.newSalt();
             try (PreparedStatement ps = c.prepareStatement(

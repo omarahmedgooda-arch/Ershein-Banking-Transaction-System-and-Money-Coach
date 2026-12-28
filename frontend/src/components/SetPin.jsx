@@ -4,25 +4,30 @@ import { post } from '../api';
 import { useL } from '../prefs';
 import { onlyDigits } from '../format';
 import { useToast } from './Toast';
+import { useAuth } from '../auth';
+import { GoogleButton, useGoogleId } from '../google';
 
-/** Create or change the 6-digit transfer PIN. Needs the login password. */
+/** Create or change the 6-digit transfer PIN. Needs the login password, or Google when the account has no password. */
 export default function SetPin({ onClose, onDone, change = false, page = false }) {
   const L = useL();
   const toast = useToast();
+  const { user } = useAuth();
+  const googleId = useGoogleId();
+  const askGoogle = !!user?.noPassword && change;
   const [f, setF] = useState({ password: '', pin: '', pin2: '' });
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const digits = (v) => onlyDigits(v, 6);
 
-  const save = async (e) => {
-    e.preventDefault();
-    if (!f.password) return setError(L('Enter your password.', 'اكتب الباسورد.'));
+  const save = async (e, credential) => {
+    e?.preventDefault();
+    if (!user?.noPassword && !f.password) return setError(L('Enter your password.', 'اكتب الباسورد.'));
     if (!/^\d{6}$/.test(f.pin)) return setError(L('The PIN must be 6 digits.', 'الرقم السري لازم يكون 6 أرقام.'));
     if (f.pin !== f.pin2) return setError(L("The two PINs don't match.", 'الرقمين مش زي بعض.'));
     setBusy(true);
     setError('');
     try {
-      await post('/api/me/pin', { password: f.password, pin: f.pin });
+      await post('/api/me/pin', { password: f.password, pin: f.pin, credential });
       toast(L('PIN saved', 'الرقم السري اتحفظ'));
       onDone?.();
     } catch (err) {
@@ -43,11 +48,11 @@ export default function SetPin({ onClose, onDone, change = false, page = false }
         <p className="small muted">{L('6 digits, asked before every transfer — like InstaPay. Don\'t use 123456 or your birthday, and never share it.',
           '6 أرقام، هيتطلب منك قبل أي تحويل زي InstaPay. ماتستخدمش 123456 ولا تاريخ ميلادك، وماتقولوش لحد.')}</p>
         {error && <div role="alert" className="alert bad small">{error}</div>}
-        <div className="field">
+        {!user?.noPassword && <div className="field">
           <label htmlFor="pin-pass">{L('Your login password', 'باسورد الدخول')}</label>
           <input id="pin-pass" type="password" className="input" autoComplete="current-password" value={f.password}
             onChange={(e) => setF({ ...f, password: e.target.value })} />
-        </div>
+        </div>}
         <div className="field">
           <label htmlFor="pin-new">{L('New PIN (6 digits)', 'الرقم السري (6 أرقام)')}</label>
           <input id="pin-new" type="password" className="input num" inputMode="numeric" autoComplete="off" maxLength={6} dir="ltr"
@@ -58,7 +63,11 @@ export default function SetPin({ onClose, onDone, change = false, page = false }
           <input id="pin-new2" type="password" className="input num" inputMode="numeric" autoComplete="off" maxLength={6} dir="ltr"
             value={f.pin2} onChange={(e) => setF({ ...f, pin2: digits(e.target.value) })} />
         </div>
-        <button className="btn primary block" disabled={busy}>{busy ? L('Saving…', 'بيحفظ…') : L('Save PIN', 'احفظ الرقم السري')}</button>
+        {askGoogle && <>
+          <p className="small muted" style={{ textAlign: 'center' }}>{L('Type the new PIN, then confirm it is you with Google:', 'اكتب الرقم الجديد، وبعدين أكّد إنه إنت بجوجل:')}</p>
+          <GoogleButton clientId={googleId} onCredential={(c) => save(null, c)} />
+        </>}
+        {!askGoogle && <button className="btn primary block" disabled={busy}>{busy ? L('Saving…', 'بيحفظ…') : L('Save PIN', 'احفظ الرقم السري')}</button>}
       </form>
   );
   return page ? form : <div className="overlay" onClick={onClose}>{form}</div>;

@@ -31,7 +31,7 @@ import java.util.Set;
 public final class Api {
 
     private static final String SESSION = "session";
-    private static final Set<String> PUBLIC = Set.of("/api/health", "/api/config", "/api/auth/login", "/api/auth/register",
+    private static final Set<String> PUBLIC = Set.of("/api/health", "/api/config", "/api/auth/login", "/api/auth/register", "/api/auth/google",
             "/api/atm/withdraw", "/api/auth/step/verify", "/api/auth/step/resend", "/api/auth/step/passkey-options", "/api/auth/step/passkey",
             "/api/auth/passkey/start");
 
@@ -60,11 +60,15 @@ public final class Api {
         app.get("/api/health", ctx -> ctx.json(Map.of("status", "ok")));
         // Public: tells the login page whether it may show the demo accounts (only with the published passwords).
         app.get("/api/config", ctx -> ctx.json(Map.of("demoLogin", com.ershein.service.Seeder.publicDemo(),
-                "mail", bank.mail.enabled(), "captchaSiteKey", com.ershein.security.HumanCheck.siteKey())));
+                "mail", bank.mail.enabled(), "captchaSiteKey", com.ershein.security.HumanCheck.siteKey(),
+                "googleClientId", bank.google.clientId())));
 
         // ----- auth
         app.post("/api/auth/register", ctx -> {
             registerLimiter.check(ctx.ip(), BankClock.nowMillis());
+            if (bank.google.enabled()) {
+                throw new ValidationException("USE_GOOGLE", "New accounts are opened with Google. Choose Continue with Google.");
+            }
             com.ershein.security.HumanCheck.check(ctx.str("website"), ctx.str("captcha"), ctx.ip());
             var user = bank.auth.register(ctx.str("fullName"), ctx.str("email"), ctx.str("phone"),
                     ctx.str("username"), ctx.str("password"));
@@ -79,6 +83,16 @@ public final class Api {
             }
             ctx.status(201).json(body);
         });
+        // Continue with Google: logs in, and opens the account the first time. No codes, no phone needed.
+        app.post("/api/auth/google", ctx -> {
+            loginLimiter.check(ctx.ip(), BankClock.nowMillis());
+            var user = bank.google.signIn(ctx.str("credential"));
+            if (bank.guard.needsAuthenticator(user) && !bank.guard.trusted(user.getId(), ctx.str("deviceToken"))) {
+                ctx.json(Map.of("step", bank.guard.start(user, "LOGIN")));
+                return;
+            }
+            ctx.json(Map.of("token", bank.sessions.create(user).token(), "user", UserDto.of(user)));
+        });
         app.post("/api/auth/login", ctx -> {
             loginLimiter.check(ctx.ip(), BankClock.nowMillis());
             var user = bank.auth.authenticate(ctx.str("username"), ctx.str("password"));
@@ -86,6 +100,11 @@ public final class Api {
                 if (bank.guard.active() && !bank.guard.emailVerified(user.getId())) {
                     ctx.json(Map.of("step", bank.guard.start(user, "VERIFY_EMAIL")));
                     return;
+                }
+                if (bank.google.enabled() && !bank.guard.emailVerified(user.getId())) {
+                    // Signed up before Google and never confirmed the e-mail: Google confirms it now.
+                    throw new ValidationException("USE_GOOGLE_EMAIL",
+                            "Confirm your e-mail first: choose Continue with Google with the same e-mail.");
                 }
                 if (bank.guard.needsDeviceCheck(user) && !bank.guard.trusted(user.getId(), ctx.str("deviceToken"))) {
                     ctx.json(Map.of("step", bank.guard.start(user, "LOGIN")));
@@ -114,7 +133,17 @@ public final class Api {
             ctx.json(loggedIn(user, ctx));
         });
         // Security settings: remembered devices, authenticator app, passkeys.
-        app.get("/api/me/security", ctx -> ctx.json(bank.guard.overview(session(ctx).userId())));
+        app.get("/api/me/security", ctx -> {
+            long uid = session(ctx).userId();
+            Map<String, Object> out = new LinkedHashMap<>(bank.guard.overview(uid));
+            out.put("google", bank.google.linked(uid));
+            ctx.json(out);
+        });
+        app.post("/api/me/google/link", ctx -> {
+            loginLimiter.check(ctx.ip(), BankClock.nowMillis());
+            bank.google.link(session(ctx).userId(), ctx.str("credential"), ctx.str("password"));
+            ctx.json(Map.of("message", "Google linked."));
+        });
         app.delete("/api/me/devices/{id}", ctx -> {
             bank.guard.removeDevice(session(ctx).userId(), ctx.pathId());
             ctx.status(204);
@@ -139,7 +168,8 @@ public final class Api {
             ctx.json(Map.of("message", "Authenticator app linked."));
         });
         app.post("/api/me/totp/disable", ctx -> {
-            bank.guard.totpDisable(session(ctx).userId(), ctx.str("password"));
+            bank.google.confirmOwner(session(ctx).userId(), ctx.str("password"), ctx.str("credential"));
+            bank.guard.totpRemove(session(ctx).userId());
             ctx.json(Map.of("message", "Authenticator app removed."));
         });
         app.post("/api/me/passkeys/options", ctx -> ctx.json(bank.guard.passkeyCreateOptions(session(ctx).userId(), rpId(ctx))));
@@ -174,6 +204,7 @@ public final class Api {
         Dto.claimCheck = bank.claims::needed;
         Dto.phoneCheck = bank.telegram::phoneCheckPending;
         Dto.phoneUnverified = bank.telegram::phoneUnverified;
+        Dto.noPassword = bank.google::noPassword;
         Dto.pinMissing = uid -> !bank.pins.hasPin(uid);
         // "I don't have Telegram now": go on with the number unconfirmed (it can be confirmed later from Security).
         app.post("/api/me/phone-check/skip", ctx -> {
@@ -182,7 +213,20 @@ public final class Api {
             ctx.json(Map.of("phoneCheck", bank.telegram.phoneCheckPending(uid)));
         });
         // A ready-made account: its person types their own e-mail and phone at first login.
-        app.post("/api/me/claim", ctx -> ctx.json(bank.claims.start(session(ctx).userId(), ctx.str("email"), ctx.str("phone"))));
+        app.post("/api/me/claim", ctx -> {
+            if (bank.google.enabled()) {
+                throw new ValidationException("USE_GOOGLE", "Choose Continue with Google to confirm your e-mail.");
+            }
+            ctx.json(bank.claims.start(session(ctx).userId(), ctx.str("email"), ctx.str("phone")));
+        });
+        app.post("/api/me/claim/google", ctx -> {
+            long uid = session(ctx).userId();
+            if (!bank.claims.needed(uid)) {
+                throw new ValidationException("Nothing to complete on this account.");
+            }
+            bank.claims.finishWithGoogle(uid, bank.google.claim(uid, ctx.str("credential")));
+            ctx.json(Map.of("done", true, "deviceToken", bank.guard.trust(uid, deviceLabel(ctx.header("User-Agent")))));
+        });
         app.post("/api/me/claim/verify", ctx -> {
             long uid = session(ctx).userId();
             Map<String, Object> out = new java.util.LinkedHashMap<>(bank.claims.verify(uid, ctx.str("code")));
@@ -201,7 +245,16 @@ public final class Api {
             ctx.json(Map.of("ok", true));
         });
         app.post("/api/me/pin", ctx -> {
-            bank.pins.set(session(ctx).userId(), ctx.str("password"), ctx.str("pin"));
+            long uid = session(ctx).userId();
+            if (bank.google.noPassword(uid)) {
+                // The first PIN comes right after signing in with Google; changing it needs Google again.
+                if (bank.pins.hasPin(uid)) {
+                    bank.google.confirmOwner(uid, null, ctx.str("credential"));
+                }
+                bank.pins.setConfirmed(uid, ctx.str("pin"));
+            } else {
+                bank.pins.set(uid, ctx.str("password"), ctx.str("pin"));
+            }
             ctx.json(Map.of("message", "PIN saved."));
         });
 

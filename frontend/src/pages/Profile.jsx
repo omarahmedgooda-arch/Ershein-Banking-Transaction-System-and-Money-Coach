@@ -88,7 +88,7 @@ export default function Profile() {
         </button>
         <Link to="/security" className="tx"><div className="tx-icon"><Icon name="shield" size={18} /></div><span className="tx-main">{L('Login security (Face ID, fingerprint, devices)', 'أمان الدخول (البصمة، الوش، الأجهزة)')}</span><Icon name="chevron" size={18} color="var(--muted)" style={{ transform: L('none', 'scaleX(-1)') }} /></Link>
         <Link to="/messages" className="tx"><div className="tx-icon"><Icon name="key" size={18} /></div><span className="tx-main">{L('Phone messages (codes)', 'رسايل الموبايل (الأكواد)')}</span><Icon name="chevron" size={18} color="var(--muted)" style={{ transform: L('none', 'scaleX(-1)') }} /></Link>
-        <Link to="/change-password" className="tx"><div className="tx-icon"><Icon name="key" size={18} /></div><span className="tx-main">{L('Change password', 'تغيير الباسورد')}</span><Icon name="chevron" size={18} color="var(--muted)" style={{ transform: L('none', 'scaleX(-1)') }} /></Link>
+        {!user?.noPassword && <Link to="/change-password" className="tx"><div className="tx-icon"><Icon name="key" size={18} /></div><span className="tx-main">{L('Change password', 'تغيير الباسورد')}</span><Icon name="chevron" size={18} color="var(--muted)" style={{ transform: L('none', 'scaleX(-1)') }} /></Link>}
         <button type="button" className="tx" style={{ width: '100%', background: 'none', border: 0, cursor: 'pointer', fontSize: 15, color: 'var(--text)' }} onClick={toggleSound} role="switch" aria-checked={sound}>
           <div className="tx-icon"><Icon name="bell" size={18} /></div>
           <span className="tx-main">{L('Sounds', 'الأصوات')}</span>

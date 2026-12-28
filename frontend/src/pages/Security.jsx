@@ -9,6 +9,7 @@ import { addDevicePasskey, platformAvailable } from '../passkey';
 import { useAuth } from '../auth';
 import { openTelegram } from '../telegram';
 import { useL } from '../prefs';
+import { GoogleButton, useGoogleId } from '../google';
 
 /** Login security: remembered devices, authenticator app, passkeys (Face ID / fingerprint / Windows Hello). */
 export default function Security() {
@@ -21,6 +22,9 @@ export default function Security() {
   const [totp, setTotp] = useState(null); // { secret, uri, qr }
   const [code, setCode] = useState('');
   const [busy, setBusy] = useState(false);
+  const googleId = useGoogleId();
+  const [password, setPassword] = useState('');
+  const [removing, setRemoving] = useState(false); // removing the authenticator, waiting for Google
   useEffect(() => { platformAvailable().then(setCanPasskey); }, []);
 
   const run = async (fn, ok) => {
@@ -42,7 +46,14 @@ export default function Security() {
     setTotp(null); setCode('');
   }, L('Authenticator linked', 'Authenticator اتربط'));
 
+  const linkGoogle = (credential) => run(async () => {
+    if (!password) throw new Error(L('Type your password first, then choose Google.', 'اكتب الباسورد الأول، وبعدين اختار جوجل.'));
+    await post('/api/me/google/link', { credential, password });
+    setPassword('');
+  }, L('Google linked. You can log in with it from now on.', 'جوجل اتربط. تقدر تدخل بيه من دلوقتي.'));
+
   const disableTotp = () => {
+    if (user.noPassword) { setRemoving(true); return; }
     const password = window.prompt(L('Your password', 'الباسورد بتاعك'));
     if (password) run(() => post('/api/me/totp/disable', { password }), L('Authenticator removed', 'Authenticator اتشال'));
   };
@@ -55,8 +66,24 @@ export default function Security() {
       {sec.error && <ErrorCard error={sec.error} onRetry={sec.reload} />}
       {d && (
         <>
-          <p className="small muted">{L('A device you already used logs in with your password. A new device must also prove it\'s you with one of these.',
+          <p className="small muted">{googleId ? L('Log in with Google, or add your fingerprint or an authenticator app for more safety.',
+            'ادخل بجوجل، وتقدر تزود أمانك بالبصمة أو تطبيق Authenticator.')
+            : L('A device you already used logs in with your password. A new device must also prove it\'s you with one of these.',
             'الجهاز اللي دخلت منه قبل كده بيدخل بالباسورد بس. أي جهاز جديد لازم يأكد إنه إنت بواحدة من دول.')}</p>
+
+          {googleId && user.role !== 'ADMIN' && (
+            <section className="card stack" data-testid="google">
+              <div className="between"><h2 style={{ margin: 0 }}>Google</h2>{d.google && <span className="badge ok">{L('Linked', 'متربط')}</span>}</div>
+              {d.google
+                ? <p className="small muted">{L('You can log in with Google.', 'تقدر تدخل بجوجل.')}</p>
+                : <>
+                  <p className="small muted">{L('Type your password, then choose your Google account. After that you can log in with Google.', 'اكتب الباسورد واختار حساب جوجل بتاعك. بعدها تقدر تدخل بجوجل.')}</p>
+                  <div className="field"><label htmlFor="google-pass">{L('Your password', 'الباسورد بتاعك')}</label>
+                    <input id="google-pass" type="password" className="input" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} /></div>
+                  {!removing && <GoogleButton clientId={googleId} onCredential={linkGoogle} />}
+                </>}
+            </section>
+          )}
 
           <section className="card stack" data-testid="passkeys">
             <div className="row" style={{ gap: 8 }}><Fingerprint size={20} color="var(--copper)" /><h2 style={{ margin: 0 }}>{L('Face ID / fingerprint / Windows Hello', 'الوش / البصمة / Windows Hello')}</h2></div>
@@ -75,7 +102,13 @@ export default function Security() {
             <div className="row" style={{ gap: 8 }}><Smartphone size={20} color="var(--copper)" /><h2 style={{ margin: 0 }}>{L('Authenticator app', 'تطبيق Authenticator')}</h2></div>
             <p className="tiny muted">{L('After it is on, a login from a new device can ask for its 6-digit code (it changes every 30 seconds). Your phone time must be set to automatic.',
               'بعد ما يشتغل، الدخول من جهاز جديد يقدر يطلب الكود اللي فيه (6 أرقام وبيتغير كل 30 ثانية). خلي وقت الموبايل أوتوماتيك.')}</p>
-            {d.totp ? (
+            {d.totp && removing ? (
+              <div className="stack">
+                <p className="small muted" style={{ textAlign: 'center' }}>{L('Confirm it is you with Google to remove it:', 'أكّد إنه إنت بجوجل علشان تشيله:')}</p>
+                <GoogleButton clientId={googleId} onCredential={(credential) => run(() => post('/api/me/totp/disable', { credential }), L('Authenticator removed', 'Authenticator اتشال')).then(() => setRemoving(false))} />
+                <button type="button" className="btn ghost sm" onClick={() => setRemoving(false)}>{L('Cancel', 'إلغاء')}</button>
+              </div>
+            ) : d.totp ? (
               <div className="between small"><span className="badge ok">{L('On', 'شغال')}</span><button type="button" className="btn sm" onClick={disableTotp}>{L('Remove', 'شيله')}</button></div>
             ) : totp ? (
               <div className="stack" style={{ alignItems: 'center' }}>
@@ -92,8 +125,12 @@ export default function Security() {
 
           {tg.data?.enabled && (
             <section className="card stack" data-testid="telegram">
-              <div className="row" style={{ gap: 8 }}><Send size={20} color="var(--copper)" /><h2 style={{ margin: 0 }}>Telegram</h2></div>
+              <div className="row" style={{ gap: 8 }}><Send size={20} color="var(--copper)" /><h2 style={{ margin: 0 }}>{googleId ? L('Telegram and mobile number (optional)', 'تليجرام ورقم الموبايل (اختياري)') : 'Telegram'}</h2></div>
               <p className="small muted">{L('Get your codes and security alerts on Telegram too.', 'خلي الأكواد وتنبيهات الأمان توصلك على تليجرام كمان.')}</p>
+              {googleId && !user.phone && !tg.data.phoneVerified && (
+                <p className="small muted" data-testid="phone-optional">{L('Share your number in the bot to add it to your account. You only need it to withdraw at the ATM.',
+                  'شارك رقمك في البوت علشان يتضاف لحسابك. هتحتاجه بس علشان تسحب من الـ ATM.')}</p>
+              )}
               {!tg.data.linked && tg.data.phoneUnverified && (
                 <p className="small warn" data-testid="phone-not-confirmed">{L('Your mobile number is not confirmed. Link Telegram and share your number to confirm it — until then it can\'t be used at the ATM.',
                   'رقم موبايلك مش مؤكد. اربط تليجرام وشارك رقمك علشان تأكده، ولحد ما تأكده مش هينفع تسحب بيه من الـ ATM.')}</p>
@@ -117,7 +154,7 @@ export default function Security() {
               </div>
             ))}
           </section>
-          {!d.active && <p className="tiny muted row" style={{ gap: 6 }}><ShieldCheck size={14} /> {L('The new-device check turns on when e-mail sending is set up on the server.', 'فحص الجهاز الجديد بيشتغل لما إرسال الإيميل يتظبط على السيرفر.')}</p>}
+          {!d.active && googleId === '' && <p className="tiny muted row" style={{ gap: 6 }}><ShieldCheck size={14} /> {L('The new-device check turns on when e-mail sending is set up on the server.', 'فحص الجهاز الجديد بيشتغل لما إرسال الإيميل يتظبط على السيرفر.')}</p>}
         </>
       )}
     </main>
