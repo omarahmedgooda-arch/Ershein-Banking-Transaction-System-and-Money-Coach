@@ -99,6 +99,8 @@ Arabic (right-to-left) and English · petrol light and dark themes · phone, tab
 
 ## Android app
 
+It reads bank SMS to suggest expenses. Signing in with Google opens the phone's browser and comes back to the app.
+
 [Download ershein.apk](https://github.com/omarahmedgooda-arch/Ershein-Banking-Transaction-System-and-Money-Coach/releases/download/android-latest/ershein.apk), open it on the phone and allow installing from this source.
 The app opens the live site in a native shell (Capacitor), so it updates with every deploy, and adds bank-SMS reading (read-only, with permission) and phone reminders.
 Every push to `main` that touches `frontend/` rebuilds the APK on GitHub Actions and replaces the `android-latest` release.

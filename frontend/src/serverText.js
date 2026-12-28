@@ -27,6 +27,8 @@ const EXACT = {
   "Choose Continue with Google to confirm your e-mail.": 'اختار المتابعة بجوجل علشان تأكد إيميلك.',
   "Confirm your e-mail first: choose Continue with Google with the same e-mail.": 'أكّد إيميلك الأول: اختار المتابعة بجوجل بنفس الإيميل.',
   "Staff accounts log in with a password.": 'حسابات الموظفين بتدخل بالباسورد.',
+  'This sign-in expired. Start again from the app.': 'محاولة الدخول دي انتهت. ابدأ من التطبيق تاني.',
+  "Couldn't start signing in. Try again.": 'الدخول مابدأش. جرّب تاني.',
   'An account with this phone number already exists.': 'فيه حساب برقم الموبايل ده قبل كده.',
   'Confirm your mobile number on Telegram before opening an account.': 'أكّد رقم موبايلك على تليجرام الأول، وبعدين افتح الحساب.',
   'That username is already taken. Try another.': 'اسم المستخدم ده محجوز. جرّب اسم تاني.',
