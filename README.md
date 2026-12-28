@@ -18,6 +18,9 @@
 
 <p align="center"><a href="https://ershein.duckdns.org"><img src="docs/screenshots/landing.jpg" width="760" alt="The landing page: the letter ق with two coins as its dots"></a></p>
 
+<p align="center"><a href="docs/video/Ershein-Ad.mp4"><img src="docs/screenshots/ad.gif" width="760" alt="Preview of the Ershein ad"></a></p>
+<p align="center">▶ <a href="docs/video/Ershein-Ad.mp4"><b>Watch the ad with sound</b></a> (1:15) · <a href="docs/video/Ershein-Reel.mp4">Vertical reel</a></p>
+
 <p align="center">
   <img src="docs/screenshots/home.jpg" width="180" alt="Home, balance hidden">
   <img src="docs/screenshots/card.jpg" width="180" alt="Ershein card">
